@@ -13,6 +13,12 @@ import {
   saveTableSlots,
 } from '../utils/storage'
 
+const MANAGER_EMAIL = 'manager@campusbite.com'
+const AUTHORIZED_MANAGER_EMAILS = [
+  MANAGER_EMAIL,
+  '26pa1a1237@vishnu.edu.in',
+]
+
 export default function DashboardPage() {
   const navigate = useNavigate()
   const [user, setUser] = useState(() => auth.currentUser)
@@ -31,6 +37,7 @@ export default function DashboardPage() {
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Student'
   const userEmail = user?.email || ''
+  const isManager = AUTHORIZED_MANAGER_EMAILS.includes(userEmail.toLowerCase())
 
   const updateAndPersistMenu = (updater) => {
     setMenuItems((prev) => {
@@ -131,19 +138,21 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setShowStaffManager((prev) => !prev)}
-              aria-pressed={showStaffManager}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold border transition cursor-pointer ${
-                showStaffManager
-                  ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-              }`}
-            >
-              <ChefHat className="h-4 w-4" />
-              Canteen Staff Menu Manager
-            </button>
+            {isManager && (
+              <button
+                type="button"
+                onClick={() => setShowStaffManager((prev) => !prev)}
+                aria-pressed={showStaffManager}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold border transition cursor-pointer ${
+                  showStaffManager
+                    ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                }`}
+              >
+                <ChefHat className="h-4 w-4" />
+                Canteen Staff Menu Manager
+              </button>
+            )}
 
             <button
               type="button"
@@ -159,7 +168,7 @@ export default function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-10">
-        {showStaffManager && (
+        {isManager && showStaffManager && (
           <StaffMenuManager
             menuItems={menuItems}
             onAddItem={handleAddMenuItem}
