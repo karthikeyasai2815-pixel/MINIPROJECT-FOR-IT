@@ -9,9 +9,6 @@ const AUTH_ERROR_MESSAGES = {
   'auth/too-many-requests': 'Too many failed attempts. Please wait a moment and try again.',
   'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
   'auth/operation-not-allowed': 'Email/Password sign-in is not enabled in Firebase Console.',
-  'auth/invalid-api-key': 'Firebase API key is invalid or not configured in .env.',
-  'auth/api-key-not-valid.-please-pass-a-valid-api-key.':
-    'Firebase API key is invalid. Please update your .env configuration.',
 }
 
 export function getFirebaseAuthErrorMessage(error, fallback = 'Authentication failed. Please try again.') {
@@ -19,9 +16,6 @@ export function getFirebaseAuthErrorMessage(error, fallback = 'Authentication fa
   const code = error.code || ''
   if (AUTH_ERROR_MESSAGES[code]) {
     return AUTH_ERROR_MESSAGES[code]
-  }
-  if (typeof code === 'string' && code.startsWith('auth/api-key-not-valid')) {
-    return 'Firebase API key is invalid. Please update your .env configuration.'
   }
   return error.message || fallback
 }
