@@ -10,55 +10,23 @@ import {
   Trash2,
   Utensils,
 } from 'lucide-react'
-
-const CATEGORY_BADGE_STYLES = {
-  'South Indian': 'bg-amber-100 text-amber-800 border-amber-200',
-  'Snacks & Rolls': 'bg-orange-100 text-orange-800 border-orange-200',
-  'Meals & Biryani': 'bg-rose-100 text-rose-800 border-rose-200',
-  'Chinese & Rice': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
-  Beverages: 'bg-sky-100 text-sky-800 border-sky-200',
-  Desserts: 'bg-pink-100 text-pink-800 border-pink-200',
-}
-
-const ITEM_EMOJI_KEYWORDS = [
-  ['dosa', '🥞'],
-  ['idli', '🍥'],
-  ['fried rice', '🍚'],
-  ['biryani', '🍛'],
-  ['roll', '🌯'],
-  ['coffee', '🧋'],
-  ['tea', '🍵'],
-  ['chai', '🍵'],
-  ['samosa', '🥟'],
-  ['burger', '🍔'],
-  ['pizza', '🍕'],
-  ['pasta', '🍝'],
-  ['noodle', '🍜'],
-  ['sandwich', '🥪'],
-  ['juice', '🧃'],
-  ['cake', '🍰'],
-  ['ice', '🍨'],
-]
-
-const CATEGORY_EMOJIS = {
-  'South Indian': '🥞',
-  'Snacks & Rolls': '🥟',
-  'Meals & Biryani': '🍛',
-  'Chinese & Rice': '🍜',
-  Beverages: '🧋',
-  Desserts: '🍨',
-}
-
-function getFoodEmoji(item) {
-  const lowerName = (item.name || '').toLowerCase()
-  const match = ITEM_EMOJI_KEYWORDS.find(([keyword]) => lowerName.includes(keyword))
-  if (match) return match[1]
-  return CATEGORY_EMOJIS[item.category] || '🍽️'
-}
+import { CATEGORY_BADGE_STYLES, getFoodEmoji, inferIsVeg } from '../utils/foodDisplay'
 
 function generatePickupToken() {
   const randomNum = Math.floor(100 + Math.random() * 900)
   return `CB-${randomNum}`
+}
+
+function buildOrderRecord(cartEntries, totalPrice, maxPrepTime) {
+  return {
+    id: `ord-${Date.now()}`,
+    token: generatePickupToken(),
+    items: cartEntries.map(({ id, name, qty, price }) => ({ id, name, qty, price })),
+    totalPrice,
+    estimatedPrep: maxPrepTime,
+    placedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    status: 'Pending',
+  }
 }
 
 export default function MenuSection({
@@ -68,6 +36,7 @@ export default function MenuSection({
   onUpdateQty,
   onRemoveItem,
   onClearCart,
+  onPlaceOrder,
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [confirmedOrder, setConfirmedOrder] = useState(null)
@@ -92,15 +61,9 @@ export default function MenuSection({
   const handlePlaceOrder = () => {
     if (cartEntries.length === 0) return
 
-    const token = generatePickupToken()
-
-    setConfirmedOrder({
-      token,
-      items: cartEntries,
-      totalPrice,
-      estimatedPrep: maxPrepTime,
-      placedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    })
+    const orderRecord = buildOrderRecord(cartEntries, totalPrice, maxPrepTime)
+    onPlaceOrder?.(orderRecord)
+    setConfirmedOrder(orderRecord)
     onClearCart()
   }
 
@@ -151,6 +114,7 @@ export default function MenuSection({
               const categoryStyle =
                 CATEGORY_BADGE_STYLES[item.category] ||
                 'bg-amber-100 text-amber-800 border-amber-200'
+              const isVeg = inferIsVeg(item)
 
               return (
                 <div
@@ -162,12 +126,29 @@ export default function MenuSection({
                   }`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${categoryStyle}`}
-                      >
-                        {item.category}
-                      </span>
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${categoryStyle}`}
+                        >
+                          {item.category}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                            isVeg
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}
+                        >
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              isVeg ? 'bg-emerald-600' : 'bg-rose-600'
+                            }`}
+                          />
+                          {isVeg ? 'Veg' : 'Non-Veg'}
+                        </span>
+                      </div>
+
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                           item.available

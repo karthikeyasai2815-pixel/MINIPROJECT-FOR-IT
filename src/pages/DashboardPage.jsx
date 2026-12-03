@@ -3,21 +3,18 @@ import { useNavigate } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { ChefHat, LogOut, UtensilsCrossed } from 'lucide-react'
 import MenuSection from '../components/MenuSection'
-import StaffMenuManager from '../components/StaffMenuManager'
 import TableBookingSection from '../components/TableBookingSection'
+import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
 import {
+  loadBookings,
   loadMenuItems,
+  loadOrders,
   loadTableSlots,
-  saveMenuItems,
+  saveBookings,
+  saveOrders,
   saveTableSlots,
 } from '../utils/storage'
-
-const MANAGER_EMAIL = 'manager@campusbite.com'
-const AUTHORIZED_MANAGER_EMAILS = [
-  MANAGER_EMAIL,
-  '26pa1a1237@vishnu.edu.in',
-]
 
 export default function DashboardPage() {
   const navigate = useNavigate()
@@ -25,27 +22,20 @@ export default function DashboardPage() {
   const [menuItems, setMenuItems] = useState(() => loadMenuItems())
   const [tableSlots, setTableSlots] = useState(() => loadTableSlots())
   const [cart, setCart] = useState({})
-  const [showStaffManager, setShowStaffManager] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser)
+      setMenuItems(loadMenuItems())
+      setTableSlots(loadTableSlots())
     })
     return () => unsubscribe()
   }, [])
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Student'
   const userEmail = user?.email || ''
-  const isManager = AUTHORIZED_MANAGER_EMAILS.includes(userEmail.toLowerCase())
-
-  const updateAndPersistMenu = (updater) => {
-    setMenuItems((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater
-      saveMenuItems(next)
-      return next
-    })
-  }
+  const isManager = isAuthorizedManager(userEmail)
 
   const handleAddToCart = (itemId) => {
     setCart((prev) => ({
@@ -75,7 +65,19 @@ export default function DashboardPage() {
 
   const handleClearCart = () => setCart({})
 
-  const handleBookSlot = (slotId) => {
+  const handlePlaceOrder = (orderRecord) => {
+    const existingOrders = loadOrders()
+    saveOrders([
+      {
+        ...orderRecord,
+        studentName: displayName,
+        studentEmail: userEmail,
+      },
+      ...existingOrders,
+    ])
+  }
+
+  const handleBookSlot = (slotId, bookingRecord) => {
     setTableSlots((prev) => {
       const next = prev.map((slot) =>
         slot.id === slotId && slot.availableTables > 0
@@ -85,25 +87,18 @@ export default function DashboardPage() {
       saveTableSlots(next)
       return next
     })
-  }
 
-  const handleAddMenuItem = (newItem) => {
-    const id = `item-${Date.now()}`
-    updateAndPersistMenu((prev) => [...prev, { id, ...newItem, available: true }])
-  }
-
-  const handleUpdateMenuItem = (id, patch) => {
-    updateAndPersistMenu((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-    )
-    if (patch.available === false) {
-      handleRemoveFromCart(id)
+    if (bookingRecord) {
+      const existingBookings = loadBookings()
+      saveBookings([
+        {
+          ...bookingRecord,
+          studentName: displayName,
+          studentEmail: userEmail,
+        },
+        ...existingBookings,
+      ])
     }
-  }
-
-  const handleDeleteMenuItem = (id) => {
-    updateAndPersistMenu((prev) => prev.filter((item) => item.id !== id))
-    handleRemoveFromCart(id)
   }
 
   const handleLogout = async () => {
@@ -125,7 +120,7 @@ export default function DashboardPage() {
               <UtensilsCrossed className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-white leading-none flex items-center gap-1.5">
+              <h1 className="text-xl font-extrabold tracking-tight text-white leading-none">
                 CampusBite
               </h1>
               <p className="text-xs text-amber-50 mt-1">
@@ -141,16 +136,11 @@ export default function DashboardPage() {
             {isManager && (
               <button
                 type="button"
-                onClick={() => setShowStaffManager((prev) => !prev)}
-                aria-pressed={showStaffManager}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold border transition-all cursor-pointer ${
-                  showStaffManager
-                    ? 'bg-white text-orange-600 border-white shadow-md'
-                    : 'bg-white/20 hover:bg-white/30 text-white border-white/35 backdrop-blur-sm'
-                }`}
+                onClick={() => navigate('/manager')}
+                className="inline-flex items-center gap-2 rounded-xl bg-white text-orange-600 hover:bg-amber-50 px-3.5 py-2 text-sm font-bold shadow-md transition-all cursor-pointer"
               >
                 <ChefHat className="h-4 w-4" />
-                Canteen Staff Menu Manager
+                Manager Portal
               </button>
             )}
 
@@ -168,16 +158,6 @@ export default function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-10">
-        {isManager && showStaffManager && (
-          <StaffMenuManager
-            menuItems={menuItems}
-            onAddItem={handleAddMenuItem}
-            onUpdateItem={handleUpdateMenuItem}
-            onDeleteItem={handleDeleteMenuItem}
-            onClose={() => setShowStaffManager(false)}
-          />
-        )}
-
         <MenuSection
           menuItems={menuItems}
           cart={cart}
@@ -185,6 +165,7 @@ export default function DashboardPage() {
           onUpdateQty={handleUpdateQty}
           onRemoveItem={handleRemoveFromCart}
           onClearCart={handleClearCart}
+          onPlaceOrder={handlePlaceOrder}
         />
 
         <TableBookingSection slots={tableSlots} onBookSlot={handleBookSlot} />

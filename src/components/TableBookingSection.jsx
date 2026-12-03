@@ -3,6 +3,21 @@ import { CalendarClock, CheckCircle2, Users } from 'lucide-react'
 
 const SLOT_EMOJIS = ['🕛', '🕐', '🕜']
 
+function generateTableBooking(selectedSlot, seatCount) {
+  const tableNum = Math.floor(1 + Math.random() * selectedSlot.totalTables)
+  const bookingCode = `TBL-${Math.floor(100 + Math.random() * 900)}`
+  return {
+    id: `bk-${Date.now()}`,
+    bookingCode,
+    slotId: selectedSlot.id,
+    slotLabel: selectedSlot.label,
+    seats: seatCount,
+    tableNumber: tableNum,
+    bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    status: 'Confirmed',
+  }
+}
+
 export default function TableBookingSection({ slots, onBookSlot }) {
   const [selectedSlotId, setSelectedSlotId] = useState(slots[0]?.id || '')
   const [seatCount, setSeatCount] = useState(2)
@@ -22,15 +37,9 @@ export default function TableBookingSection({ slots, onBookSlot }) {
       return
     }
 
-    onBookSlot(selectedSlot.id)
-    const tableNum = Math.floor(1 + Math.random() * selectedSlot.totalTables)
-    const bookingCode = `TBL-${Math.floor(100 + Math.random() * 900)}`
-    setReservation({
-      bookingCode,
-      slotLabel: selectedSlot.label,
-      seats: seatCount,
-      tableNumber: tableNum,
-    })
+    const bookingRecord = generateTableBooking(selectedSlot, seatCount)
+    onBookSlot(selectedSlot.id, bookingRecord)
+    setReservation(bookingRecord)
   }
 
   return (

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { AlertCircle, ArrowRight, Loader2, Lock, Mail, UtensilsCrossed } from 'lucide-react'
 import { auth } from '../firebase'
+import { isAuthorizedManager } from '../config/roles'
 import { getFirebaseAuthErrorMessage } from '../utils/authErrors'
 import { isValidEmail } from '../utils/storage'
 
@@ -40,8 +41,11 @@ export default function LoginPage() {
 
     setIsSubmitting(true)
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password)
-      navigate('/dashboard', { replace: true })
+      const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password)
+      const destination = isAuthorizedManager(userCredential.user?.email)
+        ? '/manager'
+        : '/dashboard'
+      navigate(destination, { replace: true })
     } catch (error) {
       setFormError(
         getFirebaseAuthErrorMessage(error, 'Invalid email or password. Please try again.'),

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { AlertCircle, ArrowRight, Loader2, Lock, Mail, User, UtensilsCrossed } from 'lucide-react'
 import { auth } from '../firebase'
+import { isAuthorizedManager } from '../config/roles'
 import { getFirebaseAuthErrorMessage } from '../utils/authErrors'
 import { isValidEmail } from '../utils/storage'
 
@@ -56,7 +57,10 @@ export default function RegisterPage() {
       await updateProfile(userCredential.user, {
         displayName: trimmedName,
       })
-      navigate('/dashboard', { replace: true })
+      const destination = isAuthorizedManager(userCredential.user?.email)
+        ? '/manager'
+        : '/dashboard'
+      navigate(destination, { replace: true })
     } catch (error) {
       setFormError(
         getFirebaseAuthErrorMessage(error, 'Could not create your account. Please try again.'),

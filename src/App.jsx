@@ -1,7 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import ManagerRoute from './components/ManagerRoute'
 import ProtectedRoute from './components/ProtectedRoute'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
+import ManagerPortalPage from './pages/ManagerPortalPage'
 import RegisterPage from './pages/RegisterPage'
 
 export default function App() {
@@ -17,6 +19,14 @@ export default function App() {
             <ProtectedRoute>
               <DashboardPage />
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/manager"
+          element={
+            <ManagerRoute>
+              <ManagerPortalPage />
+            </ManagerRoute>
           }
         />
         <Route path="*" element={<Navigate to="/login" replace />} />
