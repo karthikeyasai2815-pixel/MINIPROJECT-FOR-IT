@@ -6,11 +6,69 @@ import {
   Plus,
   ShoppingBag,
   Sparkles,
+  Ticket,
   Trash2,
   Utensils,
 } from 'lucide-react'
 
-export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty, onRemoveItem, onClearCart }) {
+const CATEGORY_BADGE_STYLES = {
+  'South Indian': 'bg-amber-100 text-amber-800 border-amber-200',
+  'Snacks & Rolls': 'bg-orange-100 text-orange-800 border-orange-200',
+  'Meals & Biryani': 'bg-rose-100 text-rose-800 border-rose-200',
+  'Chinese & Rice': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200',
+  Beverages: 'bg-sky-100 text-sky-800 border-sky-200',
+  Desserts: 'bg-pink-100 text-pink-800 border-pink-200',
+}
+
+const ITEM_EMOJI_KEYWORDS = [
+  ['dosa', '🥞'],
+  ['idli', '🍥'],
+  ['fried rice', '🍚'],
+  ['biryani', '🍛'],
+  ['roll', '🌯'],
+  ['coffee', '🧋'],
+  ['tea', '🍵'],
+  ['chai', '🍵'],
+  ['samosa', '🥟'],
+  ['burger', '🍔'],
+  ['pizza', '🍕'],
+  ['pasta', '🍝'],
+  ['noodle', '🍜'],
+  ['sandwich', '🥪'],
+  ['juice', '🧃'],
+  ['cake', '🍰'],
+  ['ice', '🍨'],
+]
+
+const CATEGORY_EMOJIS = {
+  'South Indian': '🥞',
+  'Snacks & Rolls': '🥟',
+  'Meals & Biryani': '🍛',
+  'Chinese & Rice': '🍜',
+  Beverages: '🧋',
+  Desserts: '🍨',
+}
+
+function getFoodEmoji(item) {
+  const lowerName = (item.name || '').toLowerCase()
+  const match = ITEM_EMOJI_KEYWORDS.find(([keyword]) => lowerName.includes(keyword))
+  if (match) return match[1]
+  return CATEGORY_EMOJIS[item.category] || '🍽️'
+}
+
+function generatePickupToken() {
+  const randomNum = Math.floor(100 + Math.random() * 900)
+  return `CB-${randomNum}`
+}
+
+export default function MenuSection({
+  menuItems,
+  cart,
+  onAddToCart,
+  onUpdateQty,
+  onRemoveItem,
+  onClearCart,
+}) {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [confirmedOrder, setConfirmedOrder] = useState(null)
 
@@ -34,8 +92,7 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
   const handlePlaceOrder = () => {
     if (cartEntries.length === 0) return
 
-    const randomNum = Math.floor(100 + Math.random() * 900)
-    const token = `CB-${randomNum}`
+    const token = generatePickupToken()
 
     setConfirmedOrder({
       token,
@@ -50,14 +107,18 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
   return (
     <section aria-labelledby="menu-heading" className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 id="menu-heading" className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <Utensils className="h-5 w-5 text-orange-600" />
-            Student Pre-Order Food Menu
-          </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Select available dishes to skip the lunch counter queue
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
+            <Utensils className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 id="menu-heading" className="text-xl font-bold text-slate-900">
+              Student Pre-Order Food Menu
+            </h2>
+            <p className="text-sm text-slate-600 mt-0.5">
+              Pick your favorites to skip the lunch counter queue 🍽️
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -66,10 +127,10 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                 selectedCategory === cat
-                  ? 'bg-orange-600 text-white shadow-sm'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                  ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-md shadow-orange-200'
+                  : 'bg-white text-slate-700 border border-orange-200 hover:bg-orange-50'
               }`}
             >
               {cat}
@@ -79,56 +140,72 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
           {filteredItems.length === 0 ? (
-            <div className="sm:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+            <div className="sm:col-span-2 bg-white rounded-2xl border-t-4 border-orange-500 shadow-lg shadow-orange-100 p-8 text-center text-sm text-slate-500">
               No food items in this category yet.
             </div>
           ) : (
             filteredItems.map((item) => {
               const qtyInCart = cart[item.id] || 0
+              const categoryStyle =
+                CATEGORY_BADGE_STYLES[item.category] ||
+                'bg-amber-100 text-amber-800 border-amber-200'
+
               return (
                 <div
                   key={item.id}
-                  className={`bg-white rounded-2xl border p-5 flex flex-col justify-between transition ${
+                  className={`bg-white rounded-2xl border-t-4 p-5 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all ${
                     item.available
-                      ? 'border-slate-200 hover:border-orange-300 shadow-xs'
-                      : 'border-slate-200/70 bg-slate-50/70 opacity-75'
+                      ? 'border-orange-500 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-100'
+                      : 'border-rose-300 opacity-75'
                   }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/70">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${categoryStyle}`}
+                      >
                         {item.category}
                       </span>
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                           item.available
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-red-50 text-red-700 border border-red-200'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : 'bg-rose-100 text-rose-700 border-rose-200'
                         }`}
                       >
                         {item.available ? 'Available' : 'Sold Out'}
                       </span>
                     </div>
 
-                    <h3 className="mt-3 text-lg font-semibold text-slate-900">{item.name}</h3>
-
-                    <div className="mt-2 flex items-center gap-4 text-sm text-slate-500">
-                      <span className="text-base font-bold text-slate-900">₹{item.price}</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        {item.prepTime} mins
-                      </span>
+                    <div className="mt-4 flex items-center gap-3">
+                      <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-100 via-orange-100 to-rose-100 border border-orange-200/70 flex items-center justify-center text-2xl shrink-0">
+                        <span role="img" aria-hidden="true">
+                          {getFoodEmoji(item)}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-lg font-bold text-slate-900 truncate">{item.name}</h3>
+                        <div className="mt-1 flex items-center gap-2.5 text-sm">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                            ₹{item.price}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                            <Clock className="h-3.5 w-3.5 text-orange-400" />
+                            {item.prepTime} mins
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100">
+                  <div className="mt-5 pt-3.5 border-t border-orange-100">
                     {item.available ? (
                       <button
                         type="button"
                         onClick={() => onAddToCart(item.id)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-700 active:bg-orange-800 transition cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
                       >
                         <Plus className="h-4 w-4" />
                         {qtyInCart > 0 ? `Add to Order (${qtyInCart} in cart)` : 'Add to Order'}
@@ -137,7 +214,7 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
                       <button
                         type="button"
                         disabled
-                        className="w-full rounded-xl bg-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-500 cursor-not-allowed"
+                        className="w-full rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm font-semibold text-rose-500 cursor-not-allowed"
                       >
                         Currently Sold Out
                       </button>
@@ -149,13 +226,15 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
           )}
         </div>
 
-        <aside className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 lg:sticky lg:top-24 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-              <ShoppingBag className="h-5 w-5 text-orange-600" />
+        <aside className="bg-white rounded-2xl border-t-4 border-rose-500 shadow-lg shadow-orange-100 p-5 lg:sticky lg:top-24 space-y-4">
+          <div className="flex items-center justify-between border-b border-orange-100 pb-3">
+            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span className="h-8 w-8 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-sm">
+                <ShoppingBag className="h-4 w-4" />
+              </span>
               Order Summary
             </h3>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-700">
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
               {totalCount} {totalCount === 1 ? 'item' : 'items'}
             </span>
           </div>
@@ -163,72 +242,83 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
           {confirmedOrder && (
             <div
               role="status"
-              className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 space-y-2"
+              className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 space-y-2.5"
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Pre-Order Confirmed!
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Confirmed
                 </span>
                 <button
                   type="button"
                   onClick={() => setConfirmedOrder(null)}
-                  className="text-xs font-medium text-emerald-700 hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
                 >
                   Dismiss
                 </button>
               </div>
-              <div className="rounded-lg bg-white border border-emerald-200 px-3 py-2.5 flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <div className="rounded-xl bg-white border border-amber-200 px-3 py-2.5 flex items-center justify-between shadow-xs">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  <Ticket className="h-4 w-4 text-amber-600" />
                   Pickup Token
                 </span>
-                <span className="text-lg font-extrabold text-orange-600 tracking-wide">
+                <span className="px-3 py-1 rounded-full text-sm font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 text-amber-950 border border-amber-400 tracking-wide">
                   {confirmedOrder.token}
                 </span>
               </div>
-              <p className="text-xs text-emerald-800">
-                Total paid: <span className="font-semibold">₹{confirmedOrder.totalPrice}</span> • Ready in ~
-                {confirmedOrder.estimatedPrep} mins (ordered at {confirmedOrder.placedAt})
+              <p className="text-xs text-emerald-800 font-medium">
+                Total paid: <span className="font-bold">₹{confirmedOrder.totalPrice}</span> • Ready in ~
+                {confirmedOrder.estimatedPrep} mins (at {confirmedOrder.placedAt})
               </p>
             </div>
           )}
 
           {cartEntries.length === 0 ? (
             <div className="py-8 text-center">
-              <Sparkles className="h-8 w-8 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-medium text-slate-600">Your order is empty</p>
-              <p className="text-xs text-slate-400 mt-1">
-                Click &ldquo;Add to Order&rdquo; on any available menu item.
+              <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-500 flex items-center justify-center mx-auto mb-3">
+                <Sparkles className="h-6 w-6" />
+              </div>
+              <p className="text-sm font-semibold text-slate-700">Your order tray is empty</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Tap &ldquo;Add to Order&rdquo; on any delicious dish to begin!
               </p>
             </div>
           ) : (
             <>
-              <ul className="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
+              <ul className="divide-y divide-orange-100 max-h-72 overflow-y-auto pr-1">
                 {cartEntries.map((entry) => (
                   <li key={entry.id} className="py-3 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-slate-900 truncate">{entry.name}</p>
-                      <p className="text-xs text-slate-500">
-                        ₹{entry.price} × {entry.qty} = ₹{entry.price * entry.qty}
-                      </p>
+                    <div className="min-w-0 flex items-center gap-2.5">
+                      <span className="text-lg shrink-0" aria-hidden="true">
+                        {getFoodEmoji(entry)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-900 truncate">{entry.name}</p>
+                        <p className="text-xs text-slate-500">
+                          ₹{entry.price} × {entry.qty} ={' '}
+                          <span className="font-semibold text-amber-800">
+                            ₹{entry.price * entry.qty}
+                          </span>
+                        </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         aria-label={`Decrease quantity of ${entry.name}`}
                         onClick={() => onUpdateQty(entry.id, entry.qty - 1)}
-                        className="h-7 w-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        className="h-7 w-7 rounded-lg border border-orange-200 flex items-center justify-center text-orange-700 hover:bg-orange-50 cursor-pointer"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="w-6 text-center text-sm font-semibold text-slate-800">
+                      <span className="w-6 text-center text-sm font-bold text-slate-800">
                         {entry.qty}
                       </span>
                       <button
                         type="button"
                         aria-label={`Increase quantity of ${entry.name}`}
                         onClick={() => onUpdateQty(entry.id, entry.qty + 1)}
-                        className="h-7 w-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
+                        className="h-7 w-7 rounded-lg border border-orange-200 flex items-center justify-center text-orange-700 hover:bg-orange-50 cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -236,7 +326,7 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
                         type="button"
                         aria-label={`Remove ${entry.name}`}
                         onClick={() => onRemoveItem(entry.id)}
-                        className="h-7 w-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer"
+                        className="h-7 w-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -245,23 +335,25 @@ export default function MenuSection({ menuItems, cart, onAddToCart, onUpdateQty,
                 ))}
               </ul>
 
-              <div className="border-t border-slate-100 pt-3 space-y-2">
+              <div className="border-t border-orange-100 pt-3 space-y-2">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>Estimated Prep Time</span>
-                  <span className="font-medium text-slate-700">{maxPrepTime} mins</span>
+                  <span className="font-semibold text-slate-700">{maxPrepTime} mins</span>
                 </div>
                 <div className="flex items-center justify-between text-base font-bold text-slate-900">
                   <span>Total Amount</span>
-                  <span>₹{totalPrice}</span>
+                  <span className="px-3 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+                    ₹{totalPrice}
+                  </span>
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={handlePlaceOrder}
-                className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 active:bg-slate-950 transition cursor-pointer"
+                className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
               >
-                Place Pre-Order
+                Pre-Order Now
               </button>
             </>
           )}

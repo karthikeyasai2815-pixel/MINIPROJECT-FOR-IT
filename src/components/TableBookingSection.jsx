@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { CalendarClock, CheckCircle2, Users } from 'lucide-react'
 
+const SLOT_EMOJIS = ['🕛', '🕐', '🕜']
+
 export default function TableBookingSection({ slots, onBookSlot }) {
   const [selectedSlotId, setSelectedSlotId] = useState(slots[0]?.id || '')
   const [seatCount, setSeatCount] = useState(2)
@@ -32,26 +34,35 @@ export default function TableBookingSection({ slots, onBookSlot }) {
   }
 
   return (
-    <section aria-labelledby="table-booking-heading" className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
-        <div>
-          <h2 id="table-booking-heading" className="text-xl font-bold text-slate-900 flex items-center gap-2">
-            <CalendarClock className="h-5 w-5 text-orange-600" />
-            Table Slot Booking
-          </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Reserve a dining table during peak lunch hours
-          </p>
+    <section
+      aria-labelledby="table-booking-heading"
+      className="bg-white rounded-2xl border-t-4 border-amber-500 shadow-lg shadow-orange-100 p-5 sm:p-6"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-orange-100">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
+            <CalendarClock className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 id="table-booking-heading" className="text-xl font-bold text-slate-900">
+              Table Slot Booking
+            </h2>
+            <p className="text-sm text-slate-600 mt-0.5">
+              Reserve your dining table during peak lunch hours 🪑🍽️
+            </p>
+          </div>
         </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-3">
-          <p className="text-sm font-medium text-slate-700">1. Choose a Dining Time Slot</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {slots.map((slot) => {
+          <p className="text-sm font-semibold text-slate-700">1. Choose a Dining Time Slot</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {slots.map((slot, index) => {
               const isSelected = slot.id === selectedSlotId
               const isFull = slot.availableTables <= 0
+              const slotEmoji = SLOT_EMOJIS[index % SLOT_EMOJIS.length]
+
               return (
                 <button
                   key={slot.id}
@@ -61,25 +72,35 @@ export default function TableBookingSection({ slots, onBookSlot }) {
                     setSelectedSlotId(slot.id)
                     setError('')
                   }}
-                  className={`text-left rounded-xl border p-4 transition ${
+                  className={`text-left bg-white rounded-2xl border-t-4 p-4 shadow-lg shadow-orange-100 transition-all ${
                     isFull
-                      ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed'
+                      ? 'border-rose-300 opacity-60 cursor-not-allowed'
                       : isSelected
-                        ? 'border-orange-600 bg-orange-50/70 ring-2 ring-orange-500/20 cursor-pointer'
-                        : 'border-slate-200 bg-white hover:border-orange-300 cursor-pointer'
+                        ? 'border-orange-500 ring-2 ring-orange-400/50 bg-gradient-to-br from-orange-50/80 to-amber-50/70 hover:-translate-y-1 cursor-pointer'
+                        : 'border-amber-400 hover:border-orange-500 hover:-translate-y-1 cursor-pointer'
                   }`}
                 >
-                  <p className="text-sm font-semibold text-slate-900">{slot.label}</p>
-                  <p
-                    className={`mt-1.5 text-xs font-medium ${
-                      isFull
-                        ? 'text-red-600'
-                        : slot.availableTables <= 3
-                          ? 'text-amber-700'
-                          : 'text-emerald-700'
-                    }`}
-                  >
-                    {slot.availableTables}/{slot.totalTables} tables free
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="h-9 w-9 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-lg">
+                      <span role="img" aria-hidden="true">
+                        {slotEmoji}
+                      </span>
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                        isFull
+                          ? 'bg-rose-100 text-rose-700 border-rose-200'
+                          : slot.availableTables <= 3
+                            ? 'bg-amber-100 text-amber-800 border-amber-200'
+                            : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                      }`}
+                    >
+                      {slot.availableTables}/{slot.totalTables} free
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-slate-900">{slot.label}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {isFull ? 'Slot full' : 'Tap to select slot'}
                   </p>
                 </button>
               )
@@ -87,10 +108,10 @@ export default function TableBookingSection({ slots, onBookSlot }) {
           </div>
         </div>
 
-        <div className="bg-slate-50 rounded-xl border border-slate-200/80 p-4 space-y-4">
+        <div className="bg-gradient-to-br from-amber-50/80 to-orange-50/80 rounded-2xl border border-orange-200/80 p-4 space-y-4">
           <div>
-            <p className="text-sm font-medium text-slate-700 flex items-center gap-1.5 mb-2">
-              <Users className="h-4 w-4 text-slate-500" />
+            <p className="text-sm font-semibold text-slate-800 flex items-center gap-1.5 mb-2.5">
+              <Users className="h-4 w-4 text-orange-500" />
               2. Number of Seats (1–4)
             </p>
             <div className="grid grid-cols-4 gap-2">
@@ -99,10 +120,10 @@ export default function TableBookingSection({ slots, onBookSlot }) {
                   key={num}
                   type="button"
                   onClick={() => setSeatCount(num)}
-                  className={`py-2 rounded-lg text-sm font-semibold border transition cursor-pointer ${
+                  className={`py-2 rounded-xl text-sm font-bold border transition-all cursor-pointer ${
                     seatCount === num
-                      ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'
+                      ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white border-transparent shadow-md shadow-orange-200'
+                      : 'bg-white text-slate-700 border-orange-200 hover:border-orange-400'
                   }`}
                 >
                   {num}
@@ -111,26 +132,31 @@ export default function TableBookingSection({ slots, onBookSlot }) {
             </div>
           </div>
 
-          {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+          {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
 
           <button
             type="button"
             onClick={handleBook}
             disabled={!selectedSlot || selectedSlot.availableTables <= 0}
-            className="w-full rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 active:bg-orange-800 disabled:bg-slate-300 disabled:cursor-not-allowed transition cursor-pointer"
+            className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
-            Book Table Slot
+            Book Slot
           </button>
 
           {reservation && (
             <div
               role="status"
-              className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-1"
+              className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900 space-y-1.5"
             >
-              <p className="font-bold flex items-center gap-1.5 text-emerald-800">
-                <CheckCircle2 className="h-4 w-4" />
-                Table Reserved ({reservation.bookingCode})
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Confirmed
+                </span>
+                <span className="px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                  {reservation.bookingCode}
+                </span>
+              </div>
               <p>
                 Slot: <span className="font-semibold">{reservation.slotLabel}</span>
               </p>

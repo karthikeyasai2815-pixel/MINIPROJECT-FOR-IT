@@ -22,9 +22,11 @@ export default function ProtectedRoute({ children }) {
 
   if (authState.loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-600">
-        <Loader2 className="h-7 w-7 animate-spin text-orange-600" />
-        <p className="text-sm font-medium">Checking your CampusBite session...</p>
+      <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 flex flex-col items-center justify-center gap-3 text-slate-700">
+        <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-orange-200">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+        <p className="text-sm font-semibold">Checking your CampusBite session...</p>
       </div>
     )
   }

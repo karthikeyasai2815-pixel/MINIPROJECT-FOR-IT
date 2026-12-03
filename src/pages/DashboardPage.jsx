@@ -117,21 +117,21 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 text-white shadow-lg">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shadow-sm">
+            <div className="h-11 w-11 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 text-white flex items-center justify-center shadow-sm">
               <UtensilsCrossed className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-slate-900 leading-none">
+              <h1 className="text-xl font-extrabold tracking-tight text-white leading-none flex items-center gap-1.5">
                 CampusBite
               </h1>
-              <p className="text-xs text-slate-500 mt-1">
-                Welcome, <span className="font-semibold text-slate-700">{displayName}</span>
+              <p className="text-xs text-amber-50 mt-1">
+                Welcome, <span className="font-bold text-white">{displayName}</span>
                 {userEmail && (
-                  <span className="hidden sm:inline text-slate-400"> ({userEmail})</span>
+                  <span className="hidden sm:inline text-white/80"> ({userEmail})</span>
                 )}
               </p>
             </div>
@@ -143,10 +143,10 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setShowStaffManager((prev) => !prev)}
                 aria-pressed={showStaffManager}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold border transition cursor-pointer ${
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-semibold border transition-all cursor-pointer ${
                   showStaffManager
-                    ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                    ? 'bg-white text-orange-600 border-white shadow-md'
+                    : 'bg-white/20 hover:bg-white/30 text-white border-white/35 backdrop-blur-sm'
                 }`}
               >
                 <ChefHat className="h-4 w-4" />
@@ -158,7 +158,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-700 active:bg-red-800 disabled:bg-red-400 transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-white/20 hover:bg-white/30 text-white border border-white/35 backdrop-blur-sm px-4 py-2 text-sm font-semibold shadow-xs disabled:opacity-60 transition-all cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
               {isLoggingOut ? 'Signing Out...' : 'Logout'}
