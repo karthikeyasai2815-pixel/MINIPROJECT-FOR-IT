@@ -6,6 +6,7 @@ import MenuSection from '../components/MenuSection'
 import TableBookingSection from '../components/TableBookingSection'
 import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
+import { FALLBACK_FOOD_IMAGE, handleFoodImageError } from '../utils/foodDisplay'
 import {
   loadBookings,
   loadMenuItems,
@@ -113,7 +114,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50">
-      <header className="sticky top-0 z-30 bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 text-white shadow-lg">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 text-white shadow-lg animate-fade-in-down">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 text-white flex items-center justify-center shadow-sm">
@@ -158,6 +159,30 @@ export default function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+        <section
+          aria-label="CampusBite Daily Highlight"
+          className="group relative overflow-hidden rounded-3xl shadow-xl shadow-orange-200/70 border border-orange-200/70 h-44 sm:h-52 animate-fade-in-up"
+        >
+          <img
+            src={FALLBACK_FOOD_IMAGE}
+            alt="Freshly prepared CampusBite canteen meals"
+            onError={handleFoodImageError}
+            className="absolute inset-0 h-full w-full object-cover animate-hero-zoom group-hover:scale-110 transition-transform duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/80 via-orange-950/65 to-transparent" />
+          <div className="relative h-full flex flex-col justify-center px-6 sm:px-10 max-w-xl text-white">
+            <span className="inline-flex self-start items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40 backdrop-blur-sm mb-2.5">
+              Fresh &amp; Hot Every Break
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Skip the Queue. Savor the Break.
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm text-amber-100/90">
+              Pre-order your favorite campus dishes in seconds and reserve a lunch table ahead of the rush.
+            </p>
+          </div>
+        </section>
+
         <MenuSection
           menuItems={menuItems}
           cart={cart}

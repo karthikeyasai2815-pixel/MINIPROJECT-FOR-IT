@@ -191,7 +191,7 @@ export default function ManagerPortalPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50">
-      <header className="sticky top-0 z-30 bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 text-white shadow-lg">
+      <header className="sticky top-0 z-30 bg-gradient-to-r from-orange-600 via-amber-500 to-rose-500 text-white shadow-lg animate-fade-in-down">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 text-white flex items-center justify-center shadow-sm">
@@ -237,7 +237,7 @@ export default function ManagerPortalPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in-up">
           <div className="bg-white rounded-2xl border-t-4 border-emerald-500 shadow-lg shadow-orange-100 p-4 flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -279,7 +279,8 @@ export default function ManagerPortalPage() {
 
         <section
           aria-labelledby="add-item-heading"
-          className="bg-white rounded-2xl border-t-4 border-orange-500 shadow-lg shadow-orange-100 p-5 sm:p-6 space-y-5"
+          className="bg-white rounded-2xl border-t-4 border-orange-500 shadow-lg shadow-orange-100 p-5 sm:p-6 space-y-5 animate-fade-in-up"
+          style={{ animationDelay: '90ms' }}
         >
           <div className="flex items-center gap-3 pb-3 border-b border-orange-100">
             <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
@@ -452,7 +453,7 @@ export default function ManagerPortalPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {menuItems.map((item) => {
+            {menuItems.map((item, index) => {
               const isVeg = inferIsVeg(item)
               const categoryStyle =
                 CATEGORY_BADGE_STYLES[item.category] ||
@@ -461,7 +462,8 @@ export default function ManagerPortalPage() {
               return (
                 <div
                   key={item.id}
-                  className={`rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all ${
+                  style={{ animationDelay: `${Math.min(index, 9) * 60}ms` }}
+                  className={`group rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all animate-fade-in-up ${
                     item.available
                       ? 'bg-white border-orange-500 hover:-translate-y-1'
                       : 'bg-rose-50/40 border-rose-300 opacity-80'
@@ -474,7 +476,7 @@ export default function ManagerPortalPage() {
                         alt={item.name}
                         loading="lazy"
                         onError={handleFoodImageError}
-                        className="w-full h-44 object-cover rounded-t-2xl hover:scale-105 transition-transform duration-300"
+                        className="w-full h-44 object-cover rounded-t-2xl group-hover:scale-105 transition-transform duration-500"
                       />
                       <span
                         className={`absolute top-3 right-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-sm ${

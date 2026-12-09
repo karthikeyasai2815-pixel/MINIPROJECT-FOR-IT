@@ -114,7 +114,7 @@ export default function MenuSection({
               No food items in this category yet.
             </div>
           ) : (
-            filteredItems.map((item) => {
+            filteredItems.map((item, index) => {
               const qtyInCart = cart[item.id] || 0
               const categoryStyle =
                 CATEGORY_BADGE_STYLES[item.category] ||
@@ -124,7 +124,8 @@ export default function MenuSection({
               return (
                 <div
                   key={item.id}
-                  className={`bg-white rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all ${
+                  style={{ animationDelay: `${Math.min(index, 9) * 65}ms` }}
+                  className={`group bg-white rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all animate-fade-in-up ${
                     item.available
                       ? 'border-orange-500 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-100'
                       : 'border-rose-300 opacity-75'
@@ -137,7 +138,7 @@ export default function MenuSection({
                         alt={item.name}
                         loading="lazy"
                         onError={handleFoodImageError}
-                        className="w-full h-44 object-cover rounded-t-2xl hover:scale-105 transition-transform duration-300"
+                        className="w-full h-44 object-cover rounded-t-2xl group-hover:scale-105 transition-transform duration-500"
                       />
                       <span
                         className={`absolute top-3 right-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border shadow-sm ${
@@ -213,7 +214,10 @@ export default function MenuSection({
           )}
         </div>
 
-        <aside className="bg-white rounded-2xl border-t-4 border-rose-500 shadow-lg shadow-orange-100 p-5 lg:sticky lg:top-24 space-y-4">
+        <aside
+          className="bg-white rounded-2xl border-t-4 border-rose-500 shadow-lg shadow-orange-100 p-5 lg:sticky lg:top-24 space-y-4 animate-fade-in-up"
+          style={{ animationDelay: '180ms' }}
+        >
           <div className="flex items-center justify-between border-b border-orange-100 pb-3">
             <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <span className="h-8 w-8 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-sm">

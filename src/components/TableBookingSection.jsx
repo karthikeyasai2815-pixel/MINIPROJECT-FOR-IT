@@ -45,7 +45,8 @@ export default function TableBookingSection({ slots, onBookSlot }) {
   return (
     <section
       aria-labelledby="table-booking-heading"
-      className="bg-white rounded-2xl border-t-4 border-amber-500 shadow-lg shadow-orange-100 p-5 sm:p-6"
+      className="bg-white rounded-2xl border-t-4 border-amber-500 shadow-lg shadow-orange-100 p-5 sm:p-6 animate-fade-in-up"
+      style={{ animationDelay: '220ms' }}
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-orange-100">
         <div className="flex items-center gap-3">
@@ -81,7 +82,8 @@ export default function TableBookingSection({ slots, onBookSlot }) {
                     setSelectedSlotId(slot.id)
                     setError('')
                   }}
-                  className={`text-left bg-white rounded-2xl border-t-4 p-4 shadow-lg shadow-orange-100 transition-all ${
+                  style={{ animationDelay: `${260 + index * 80}ms` }}
+                  className={`text-left bg-white rounded-2xl border-t-4 p-4 shadow-lg shadow-orange-100 transition-all animate-fade-in-up ${
                     isFull
                       ? 'border-rose-300 opacity-60 cursor-not-allowed'
                       : isSelected

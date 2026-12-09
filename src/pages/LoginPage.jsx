@@ -58,7 +58,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 flex flex-col justify-center px-4 py-12">
       <div className="mx-auto w-full max-w-md">
-        <div className="flex flex-col items-center text-center mb-8">
+        <div className="flex flex-col items-center text-center mb-8 animate-fade-in-up">
           <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-orange-200 mb-4">
             <UtensilsCrossed className="h-8 w-8" />
           </div>
@@ -70,7 +70,10 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border-t-4 border-orange-500 shadow-lg shadow-orange-100 border-x border-b border-orange-100/80 p-6 sm:p-8">
+        <div
+          className="bg-white rounded-2xl border-t-4 border-orange-500 shadow-lg shadow-orange-100 border-x border-b border-orange-100/80 p-6 sm:p-8 animate-fade-in-up"
+          style={{ animationDelay: '120ms' }}
+        >
           <div className="mb-6">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 mb-2.5">
               🍽️ Student Portal

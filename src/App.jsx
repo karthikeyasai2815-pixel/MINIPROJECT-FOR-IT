@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import CinematicSplash from './components/CinematicSplash'
 import ManagerRoute from './components/ManagerRoute'
 import ProtectedRoute from './components/ProtectedRoute'
 import DashboardPage from './pages/DashboardPage'
@@ -9,6 +10,7 @@ import RegisterPage from './pages/RegisterPage'
 export default function App() {
   return (
     <BrowserRouter>
+      <CinematicSplash />
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
