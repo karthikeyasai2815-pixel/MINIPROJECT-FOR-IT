@@ -1,4 +1,4 @@
-import { getFoodEmoji, inferIsVeg } from './foodDisplay'
+import { getFoodImage, inferIsVeg } from './foodDisplay'
 
 export const STORAGE_KEYS = {
   MENU: 'campusbite_menu_items',
@@ -15,57 +15,107 @@ export const DEFAULT_MENU_ITEMS = [
     prepTime: 10,
     category: 'South Indian',
     veg: true,
-    emoji: '🥞',
+    image:
+      'https://images.unsplash.com/photo-1694849789325-914b71ab4075?auto=format&fit=crop&w=800&q=80',
     available: true,
   },
   {
     id: 'item-2',
+    name: 'Idli Sambar',
+    price: 40,
+    prepTime: 6,
+    category: 'South Indian',
+    veg: true,
+    image:
+      'https://images.unsplash.com/photo-1741376509166-cbd74b608f5a?auto=format&fit=crop&w=800&q=80',
+    available: true,
+  },
+  {
+    id: 'item-3',
     name: 'Veg Fried Rice',
     price: 90,
     prepTime: 12,
     category: 'Chinese & Rice',
     veg: true,
-    emoji: '🍚',
+    image:
+      'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80',
     available: true,
   },
   {
-    id: 'item-3',
+    id: 'item-4',
     name: 'Chicken Biryani',
     price: 150,
     prepTime: 15,
     category: 'Meals & Biryani',
     veg: false,
-    emoji: '🍛',
+    image:
+      'https://images.unsplash.com/photo-1630409346824-4f0e7b080087?auto=format&fit=crop&w=800&q=80',
     available: true,
   },
   {
-    id: 'item-4',
+    id: 'item-5',
+    name: 'Paneer Butter Masala',
+    price: 130,
+    prepTime: 14,
+    category: 'Meals & Biryani',
+    veg: true,
+    image:
+      'https://images.unsplash.com/photo-1680991172715-4074203a40d3?auto=format&fit=crop&w=800&q=80',
+    available: true,
+  },
+  {
+    id: 'item-6',
     name: 'Paneer Roll',
     price: 80,
     prepTime: 8,
     category: 'Snacks & Rolls',
     veg: true,
-    emoji: '🌯',
+    image:
+      'https://images.unsplash.com/photo-1566740933430-b5e70b06d2d5?auto=format&fit=crop&w=800&q=80',
     available: true,
   },
   {
-    id: 'item-5',
-    name: 'Cold Coffee',
-    price: 50,
-    prepTime: 5,
-    category: 'Beverages',
-    veg: true,
-    emoji: '🧋',
-    available: true,
-  },
-  {
-    id: 'item-6',
+    id: 'item-7',
     name: 'Samosa',
     price: 20,
     prepTime: 4,
     category: 'Snacks & Rolls',
     veg: true,
-    emoji: '🥟',
+    image:
+      'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
+    available: true,
+  },
+  {
+    id: 'item-8',
+    name: 'Cold Coffee',
+    price: 50,
+    prepTime: 5,
+    category: 'Beverages',
+    veg: true,
+    image:
+      'https://images.unsplash.com/photo-1765690835487-8da60d318d0f?auto=format&fit=crop&w=800&q=80',
+    available: true,
+  },
+  {
+    id: 'item-9',
+    name: 'Masala Chai',
+    price: 20,
+    prepTime: 4,
+    category: 'Beverages',
+    veg: true,
+    image:
+      'https://images.unsplash.com/photo-1762708156343-26472227daeb?auto=format&fit=crop&w=800&q=80',
+    available: true,
+  },
+  {
+    id: 'item-10',
+    name: 'Veg Club Sandwich',
+    price: 70,
+    prepTime: 7,
+    category: 'Snacks & Rolls',
+    veg: true,
+    image:
+      'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80',
     available: true,
   },
 ]
@@ -99,7 +149,7 @@ export const DEFAULT_ORDERS = [
     studentEmail: 'riya@vishnu.edu.in',
     items: [
       { id: 'item-1', name: 'Masala Dosa', qty: 1, price: 60 },
-      { id: 'item-5', name: 'Cold Coffee', qty: 1, price: 50 },
+      { id: 'item-8', name: 'Cold Coffee', qty: 1, price: 50 },
     ],
     totalPrice: 110,
     estimatedPrep: 10,
@@ -111,7 +161,7 @@ export const DEFAULT_ORDERS = [
     token: 'CB-589',
     studentName: 'Arjun Reddy',
     studentEmail: 'arjun@vishnu.edu.in',
-    items: [{ id: 'item-3', name: 'Chicken Biryani', qty: 2, price: 150 }],
+    items: [{ id: 'item-4', name: 'Chicken Biryani', qty: 2, price: 150 }],
     totalPrice: 300,
     estimatedPrep: 15,
     placedAt: '12:22 PM',
@@ -169,11 +219,14 @@ function safeReadJson(key, fallback) {
 export function loadMenuItems() {
   const stored = safeReadJson(STORAGE_KEYS.MENU, null)
   if (Array.isArray(stored) && stored.length > 0) {
-    return stored.map((item) => ({
-      ...item,
-      veg: inferIsVeg(item),
-      emoji: getFoodEmoji(item),
-    }))
+    return stored.map((item) => {
+      const { emoji: _removedEmoji, ...rest } = item
+      return {
+        ...rest,
+        veg: inferIsVeg(item),
+        image: getFoodImage(item),
+      }
+    })
   }
   localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(DEFAULT_MENU_ITEMS))
   return DEFAULT_MENU_ITEMS

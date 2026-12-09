@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChefHat,
   Eye,
+  Image as ImageIcon,
   LogOut,
   Pencil,
   PlusCircle,
@@ -19,9 +20,10 @@ import {
 import { auth } from '../firebase'
 import {
   CATEGORY_BADGE_STYLES,
-  FOOD_EMOJI_OPTIONS,
-  getFoodEmoji,
+  getFoodImage,
+  handleFoodImageError,
   inferIsVeg,
+  matchFoodImageByName,
 } from '../utils/foodDisplay'
 import {
   loadBookings,
@@ -54,7 +56,7 @@ export default function ManagerPortalPage() {
   const [prepTime, setPrepTime] = useState('10')
   const [category, setCategory] = useState(MENU_CATEGORIES[0])
   const [veg, setVeg] = useState(true)
-  const [emoji, setEmoji] = useState('🍽️')
+  const [imageUrl, setImageUrl] = useState('')
   const [formError, setFormError] = useState('')
 
   const [editingId, setEditingId] = useState(null)
@@ -69,6 +71,8 @@ export default function ManagerPortalPage() {
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Canteen Manager'
   const userEmail = user?.email || ''
+
+  const previewImageUrl = imageUrl.trim() || matchFoodImageByName(name, category)
 
   const updateAndPersistMenu = (updater) => {
     setMenuItems((prev) => {
@@ -95,6 +99,8 @@ export default function ManagerPortalPage() {
       return
     }
 
+    const resolvedImage = imageUrl.trim() || matchFoodImageByName(trimmedName, category)
+
     const newItem = {
       id: `item-${Date.now()}`,
       name: trimmedName,
@@ -102,7 +108,7 @@ export default function ManagerPortalPage() {
       prepTime: Math.max(1, Math.round(parsedPrep)),
       category,
       veg,
-      emoji: emoji.trim() || '🍽️',
+      image: resolvedImage,
       available: true,
     }
 
@@ -111,7 +117,7 @@ export default function ManagerPortalPage() {
     setPrice('')
     setPrepTime('10')
     setVeg(true)
-    setEmoji('🍽️')
+    setImageUrl('')
   }
 
   const handleToggleAvailability = (id) => {
@@ -284,7 +290,7 @@ export default function ManagerPortalPage() {
                 Add New Food Item
               </h2>
               <p className="text-sm text-slate-600">
-                Publish new daily specials straight to the Student Menu
+                Publish new daily specials with auto-matched or custom food photography
               </p>
             </div>
           </div>
@@ -304,7 +310,7 @@ export default function ManagerPortalPage() {
                 <input
                   id="mgr-name"
                   type="text"
-                  placeholder="e.g. Chole Bhature"
+                  placeholder="e.g. Paneer Butter Masala, Chicken Burger, Masala Chai"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full rounded-xl border border-orange-200 bg-orange-50/20 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500"
@@ -359,77 +365,80 @@ export default function ManagerPortalPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-              <div className="flex flex-wrap items-center gap-4">
-                <div>
-                  <span className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Dietary Tag
-                  </span>
-                  <div className="inline-flex rounded-xl border border-orange-200 p-1 bg-orange-50/40">
-                    <button
-                      type="button"
-                      onClick={() => setVeg(true)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        veg
-                          ? 'bg-emerald-500 text-white shadow-xs'
-                          : 'text-slate-600 hover:text-emerald-700'
-                      }`}
-                    >
-                      <span className={`h-2 w-2 rounded-full ${veg ? 'bg-white' : 'bg-emerald-600'}`} />
-                      Veg
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVeg(false)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        !veg
-                          ? 'bg-rose-500 text-white shadow-xs'
-                          : 'text-slate-600 hover:text-rose-700'
-                      }`}
-                    >
-                      <span className={`h-2 w-2 rounded-full ${!veg ? 'bg-white' : 'bg-rose-600'}`} />
-                      Non-Veg
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <span className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Food Emoji / Icon
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {FOOD_EMOJI_OPTIONS.map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => setEmoji(option)}
-                        className={`h-8 w-8 rounded-lg border text-base flex items-center justify-center transition cursor-pointer ${
-                          emoji === option
-                            ? 'border-orange-500 bg-amber-100 ring-2 ring-orange-300'
-                            : 'border-orange-200 bg-white hover:bg-orange-50'
-                        }`}
-                      >
-                        {option}
-                      </button>
-                    ))}
-                  </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+              <div className="lg:col-span-3">
+                <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Dietary Tag
+                </span>
+                <div className="inline-flex rounded-xl border border-orange-200 p-1 bg-orange-50/40">
+                  <button
+                    type="button"
+                    onClick={() => setVeg(true)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      veg
+                        ? 'bg-emerald-500 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-emerald-700'
+                    }`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${veg ? 'bg-white' : 'bg-emerald-600'}`} />
+                    Veg
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVeg(false)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      !veg
+                        ? 'bg-rose-500 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-rose-700'
+                    }`}
+                  >
+                    <span className={`h-2 w-2 rounded-full ${!veg ? 'bg-white' : 'bg-rose-600'}`} />
+                    Non-Veg
+                  </button>
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
-              >
-                <PlusCircle className="h-4 w-4" />
-                Add Food Item
-              </button>
+              <div className="lg:col-span-6">
+                <label htmlFor="mgr-image" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Image URL <span className="font-normal text-slate-500">(optional — auto-matched from dish name if blank)</span>
+                </label>
+                <div className="flex items-center gap-3">
+                  <div className="relative flex-1">
+                    <ImageIcon className="h-4 w-4 text-orange-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="mgr-image"
+                      type="url"
+                      placeholder="https://images.unsplash.com/... (leave blank to auto-match)"
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      className="w-full rounded-xl border border-orange-200 bg-orange-50/20 pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500"
+                    />
+                  </div>
+                  <img
+                    src={previewImageUrl}
+                    alt="Dish preview"
+                    onError={handleFoodImageError}
+                    className="h-10 w-14 rounded-xl object-cover border border-orange-200 shrink-0 bg-amber-50"
+                  />
+                </div>
+              </div>
+
+              <div className="lg:col-span-3 flex lg:justify-end">
+                <button
+                  type="submit"
+                  className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Add Food Item
+                </button>
+              </div>
             </div>
           </form>
         </section>
 
         <section
           aria-labelledby="manage-menu-heading"
-          className="bg-white rounded-2xl border-t-4 border-amber-500 shadow-lg shadow-orange-100 p-5 sm:p-6 space-y-4"
+          className="bg-white rounded-2xl border-t-4 border-amber-500 shadow-lg shadow-orange-100 p-5 sm:p-6 space-y-5"
         >
           <div className="flex items-center justify-between pb-3 border-b border-orange-100">
             <div>
@@ -442,7 +451,7 @@ export default function ManagerPortalPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {menuItems.map((item) => {
               const isVeg = inferIsVeg(item)
               const categoryStyle =
@@ -452,90 +461,112 @@ export default function ManagerPortalPage() {
               return (
                 <div
                   key={item.id}
-                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-all ${
+                  className={`rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all ${
                     item.available
-                      ? 'bg-white border-orange-200 shadow-sm hover:-translate-y-0.5'
-                      : 'bg-rose-50/40 border-rose-200'
+                      ? 'bg-white border-orange-500 hover:-translate-y-1'
+                      : 'bg-rose-50/40 border-rose-300 opacity-80'
                   }`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="h-10 w-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-xl shrink-0">
-                          {getFoodEmoji(item)}
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="text-base font-bold text-slate-900 truncate">{item.name}</h3>
-                          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${categoryStyle}`}
-                            >
-                              {item.category}
-                            </span>
-                            <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
-                                isVeg
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-rose-50 text-rose-700 border-rose-200'
-                              }`}
-                            >
-                              {isVeg ? 'Veg' : 'Non-Veg'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                    <div className="relative overflow-hidden rounded-t-2xl bg-amber-50">
+                      <img
+                        src={getFoodImage(item)}
+                        alt={item.name}
+                        loading="lazy"
+                        onError={handleFoodImageError}
+                        className="w-full h-44 object-cover rounded-t-2xl hover:scale-105 transition-transform duration-300"
+                      />
+                      <span
+                        className={`absolute top-3 right-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-sm ${
+                          item.available
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : 'bg-rose-100 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        {item.available ? 'Available' : 'Sold Out'}
+                      </span>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between text-sm">
-                      {editingId === item.id ? (
-                        <div className="inline-flex items-center gap-1">
-                          <span className="text-slate-500">₹</span>
-                          <input
-                            type="number"
-                            min="1"
-                            value={editPrice}
-                            onChange={(e) => setEditPrice(e.target.value)}
-                            aria-label={`Edit price for ${item.name}`}
-                            className="w-20 rounded-lg border border-orange-400 px-2 py-1 text-sm focus:outline-none"
+                    <div className="p-4 pb-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${categoryStyle}`}
+                        >
+                          {item.category}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                            isVeg
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}
+                        >
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              isVeg ? 'bg-emerald-600' : 'bg-rose-600'
+                            }`}
                           />
-                          <button
-                            type="button"
-                            onClick={() => saveEditPrice(item.id)}
-                            aria-label="Save price"
-                            className="p-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(null)}
-                            aria-label="Cancel price edit"
-                            className="p-1 rounded-md bg-slate-200 text-slate-600 hover:bg-slate-300 cursor-pointer"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="inline-flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                            ₹{item.price}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => startEditPrice(item)}
-                            aria-label={`Edit price for ${item.name}`}
-                            className="text-slate-400 hover:text-orange-600 cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      )}
+                          {isVeg ? 'Veg' : 'Non-Veg'}
+                        </span>
+                      </div>
 
-                      <span className="text-xs text-slate-500 font-medium">{item.prepTime} mins</span>
+                      <h3 className="mt-2.5 text-base font-bold text-slate-900 truncate">
+                        {item.name}
+                      </h3>
+
+                      <div className="mt-2 flex items-center justify-between text-sm">
+                        {editingId === item.id ? (
+                          <div className="inline-flex items-center gap-1">
+                            <span className="text-slate-500">₹</span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={editPrice}
+                              onChange={(e) => setEditPrice(e.target.value)}
+                              aria-label={`Edit price for ${item.name}`}
+                              className="w-20 rounded-lg border border-orange-400 px-2 py-1 text-sm focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => saveEditPrice(item.id)}
+                              aria-label="Save price"
+                              className="p-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              aria-label="Cancel price edit"
+                              className="p-1 rounded-md bg-slate-200 text-slate-600 hover:bg-slate-300 cursor-pointer"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                              ₹{item.price}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => startEditPrice(item)}
+                              aria-label={`Edit price for ${item.name}`}
+                              className="text-slate-400 hover:text-orange-600 cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+
+                        <span className="text-xs text-slate-500 font-medium">
+                          {item.prepTime} mins
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-orange-100 flex items-center justify-between gap-2">
+                  <div className="p-4 pt-3 mt-3 border-t border-orange-100 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => handleToggleAvailability(item.id)}

@@ -10,7 +10,12 @@ import {
   Trash2,
   Utensils,
 } from 'lucide-react'
-import { CATEGORY_BADGE_STYLES, getFoodEmoji, inferIsVeg } from '../utils/foodDisplay'
+import {
+  CATEGORY_BADGE_STYLES,
+  getFoodImage,
+  handleFoodImageError,
+  inferIsVeg,
+} from '../utils/foodDisplay'
 
 function generatePickupToken() {
   const randomNum = Math.floor(100 + Math.random() * 900)
@@ -79,7 +84,7 @@ export default function MenuSection({
               Student Pre-Order Food Menu
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Pick your favorites to skip the lunch counter queue 🍽️
+              Pick your favorites to skip the lunch counter queue
             </p>
           </div>
         </div>
@@ -119,14 +124,33 @@ export default function MenuSection({
               return (
                 <div
                   key={item.id}
-                  className={`bg-white rounded-2xl border-t-4 p-5 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all ${
+                  className={`bg-white rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all ${
                     item.available
                       ? 'border-orange-500 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-100'
                       : 'border-rose-300 opacity-75'
                   }`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                    <div className="relative overflow-hidden rounded-t-2xl bg-amber-50">
+                      <img
+                        src={getFoodImage(item)}
+                        alt={item.name}
+                        loading="lazy"
+                        onError={handleFoodImageError}
+                        className="w-full h-44 object-cover rounded-t-2xl hover:scale-105 transition-transform duration-300"
+                      />
+                      <span
+                        className={`absolute top-3 right-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border shadow-sm ${
+                          item.available
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : 'bg-rose-100 text-rose-700 border-rose-200'
+                        }`}
+                      >
+                        {item.available ? 'Available' : 'Sold Out'}
+                      </span>
+                    </div>
+
+                    <div className="p-5 pb-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${categoryStyle}`}
@@ -149,39 +173,21 @@ export default function MenuSection({
                         </span>
                       </div>
 
-                      <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                          item.available
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                            : 'bg-rose-100 text-rose-700 border-rose-200'
-                        }`}
-                      >
-                        {item.available ? 'Available' : 'Sold Out'}
-                      </span>
-                    </div>
+                      <h3 className="mt-3 text-lg font-bold text-slate-900 truncate">{item.name}</h3>
 
-                    <div className="mt-4 flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-100 via-orange-100 to-rose-100 border border-orange-200/70 flex items-center justify-center text-2xl shrink-0">
-                        <span role="img" aria-hidden="true">
-                          {getFoodEmoji(item)}
+                      <div className="mt-1.5 flex items-center gap-2.5 text-sm">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                          ₹{item.price}
                         </span>
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-lg font-bold text-slate-900 truncate">{item.name}</h3>
-                        <div className="mt-1 flex items-center gap-2.5 text-sm">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                            ₹{item.price}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                            <Clock className="h-3.5 w-3.5 text-orange-400" />
-                            {item.prepTime} mins
-                          </span>
-                        </div>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                          <Clock className="h-3.5 w-3.5 text-orange-400" />
+                          {item.prepTime} mins
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-5 pt-3.5 border-t border-orange-100">
+                  <div className="p-5 pt-4 mt-4 border-t border-orange-100">
                     {item.available ? (
                       <button
                         type="button"
@@ -270,9 +276,12 @@ export default function MenuSection({
                 {cartEntries.map((entry) => (
                   <li key={entry.id} className="py-3 flex items-center justify-between gap-2">
                     <div className="min-w-0 flex items-center gap-2.5">
-                      <span className="text-lg shrink-0" aria-hidden="true">
-                        {getFoodEmoji(entry)}
-                      </span>
+                      <img
+                        src={getFoodImage(entry)}
+                        alt={entry.name}
+                        onError={handleFoodImageError}
+                        className="h-10 w-10 rounded-xl object-cover border border-orange-200 shrink-0"
+                      />
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-900 truncate">{entry.name}</p>
                         <p className="text-xs text-slate-500">
