@@ -7,16 +7,13 @@ import TableBookingSection from '../components/TableBookingSection'
 import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
 import { handleFoodImageError, PLATED_MEAL_PHOTO } from '../utils/foodDisplay'
+import { createBookingWithSync, createOrderWithSync } from '../utils/ordersSync'
 import {
   loadAvailableTables,
-  loadBookings,
   loadMenuItems,
-  loadOrders,
   loadTableSlots,
   saveAvailableTables,
-  saveBookings,
   saveMenuItems,
-  saveOrders,
 } from '../utils/storage'
 
 export default function DashboardPage() {
@@ -40,6 +37,7 @@ export default function DashboardPage() {
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Student'
   const userEmail = user?.email || ''
+  const userUid = user?.uid || ''
   const isManager = isAuthorizedManager(userEmail)
 
   const handleAddToCart = (itemId) => {
@@ -99,15 +97,12 @@ export default function DashboardPage() {
       return nextMenu
     })
 
-    const existingOrders = loadOrders()
-    saveOrders([
-      {
-        ...orderRecord,
-        studentName: displayName,
-        studentEmail: userEmail,
-      },
-      ...existingOrders,
-    ])
+    void createOrderWithSync({
+      ...orderRecord,
+      studentName: displayName,
+      studentEmail: userEmail,
+      studentUid: userUid,
+    })
   }
 
   const handleBookSlot = (_slotId, bookingRecord) => {
@@ -118,15 +113,12 @@ export default function DashboardPage() {
     })
 
     if (bookingRecord) {
-      const existingBookings = loadBookings()
-      saveBookings([
-        {
-          ...bookingRecord,
-          studentName: displayName,
-          studentEmail: userEmail,
-        },
-        ...existingBookings,
-      ])
+      void createBookingWithSync({
+        ...bookingRecord,
+        studentName: displayName,
+        studentEmail: userEmail,
+        studentUid: userUid,
+      })
     }
   }
 

@@ -23,14 +23,22 @@ function generatePickupToken() {
 }
 
 function buildOrderRecord(cartEntries, totalPrice, maxPrepTime) {
+  const token = generatePickupToken()
+  const totalQuantity = cartEntries.reduce((sum, entry) => sum + entry.qty, 0)
+  const itemSummary = cartEntries.map((entry) => `${entry.name} (${entry.qty})`).join(', ')
+
   return {
     id: `ord-${Date.now()}`,
-    token: generatePickupToken(),
+    tokenNumber: token,
+    token,
+    itemName: itemSummary,
+    quantity: totalQuantity,
+    price: totalPrice,
     items: cartEntries.map(({ id, name, qty, price }) => ({ id, name, qty, price })),
     totalPrice,
     estimatedPrep: maxPrepTime,
     placedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    status: 'Pending',
+    status: 'Preparing',
   }
 }
 

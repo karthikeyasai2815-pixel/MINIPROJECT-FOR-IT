@@ -31,18 +31,25 @@ import {
   matchFoodImageByName,
 } from '../utils/foodDisplay'
 import {
+  mergeSyncedRecords,
+  normalizeOrderRecord,
+  subscribeAllBookings,
+  subscribeAllOrders,
+  updateBookingStatusWithSync,
+  updateOrderStatusWithSync,
+} from '../utils/ordersSync'
+import {
   loadAvailableTables,
   loadBookings,
   loadMenuItems,
   loadOrders,
   MENU_CATEGORIES,
   saveAvailableTables,
-  saveBookings,
   saveMenuItems,
-  saveOrders,
 } from '../utils/storage'
 
 const ORDER_STATUS_STYLES = {
+  Preparing: 'bg-amber-100 text-amber-800 border-amber-200',
   Pending: 'bg-amber-100 text-amber-800 border-amber-200',
   'Ready for Pickup': 'bg-emerald-100 text-emerald-800 border-emerald-200',
   Completed: 'bg-slate-100 text-slate-600 border-slate-200',
@@ -54,8 +61,10 @@ export default function ManagerPortalPage() {
   const [menuItems, setMenuItems] = useState(() => loadMenuItems())
   const [availableTables, setAvailableTables] = useState(() => loadAvailableTables())
   const [tableInput, setTableInput] = useState(() => String(loadAvailableTables()))
-  const [orders, setOrders] = useState(() => loadOrders())
-  const [bookings, setBookings] = useState(() => loadBookings())
+  const [orders, setOrders] = useState(() =>
+    mergeSyncedRecords([], loadOrders(), normalizeOrderRecord),
+  )
+  const [bookings, setBookings] = useState(() => mergeSyncedRecords([], loadBookings()))
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   const [name, setName] = useState('')
@@ -73,10 +82,21 @@ export default function ManagerPortalPage() {
   const [restockInputs, setRestockInputs] = useState({})
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser)
     })
-    return () => unsubscribe()
+    const unsubscribeOrders = subscribeAllOrders((syncedOrders) => {
+      setOrders(syncedOrders)
+    })
+    const unsubscribeBookings = subscribeAllBookings((syncedBookings) => {
+      setBookings(syncedBookings)
+    })
+
+    return () => {
+      unsubscribeAuth()
+      unsubscribeOrders()
+      unsubscribeBookings()
+    }
   }, [])
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Canteen Manager'
@@ -232,24 +252,18 @@ export default function ManagerPortalPage() {
     setEditPrice('')
   }
 
-  const handleUpdateOrderStatus = (orderId, nextStatus) => {
-    setOrders((prev) => {
-      const next = prev.map((order) =>
-        order.id === orderId ? { ...order, status: nextStatus } : order,
-      )
-      saveOrders(next)
-      return next
-    })
+  const handleUpdateOrderStatus = async (orderId, nextStatus) => {
+    setOrders((prev) =>
+      prev.map((order) => (order.id === orderId ? { ...order, status: nextStatus } : order)),
+    )
+    await updateOrderStatusWithSync(orderId, nextStatus)
   }
 
-  const handleCompleteBooking = (booking) => {
-    setBookings((prev) => {
-      const next = prev.map((b) =>
-        b.id === booking.id ? { ...b, status: 'Completed' } : b,
-      )
-      saveBookings(next)
-      return next
-    })
+  const handleCompleteBooking = async (booking) => {
+    setBookings((prev) =>
+      prev.map((b) => (b.id === booking.id ? { ...b, status: 'Completed' } : b)),
+    )
+    await updateBookingStatusWithSync(booking.id, 'Completed')
   }
 
   const handleLogout = async () => {
@@ -899,7 +913,8 @@ export default function ManagerPortalPage() {
               <div className="space-y-3">
                 {orders.map((order) => {
                   const statusStyle =
-                    ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES.Pending
+                    ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES.Preparing
+                  const tokenLabel = order.tokenNumber || order.token
                   return (
                     <div
                       key={order.id}
@@ -909,14 +924,18 @@ export default function ManagerPortalPage() {
                         <div className="flex items-center gap-2">
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 text-amber-950 border border-amber-400">
                             <Ticket className="h-3.5 w-3.5" />
-                            {order.token}
+                            {tokenLabel}
                           </span>
                           <div>
                             <p className="text-sm font-bold text-slate-900">
-                              {order.studentName || 'Student'}
+                              {order.itemName || 'Campus Meal'}{' '}
+                              <span className="text-xs font-semibold text-orange-700">
+                                (Qty: {order.quantity ?? order.items?.length ?? 1})
+                              </span>
                             </p>
                             <p className="text-[11px] text-slate-500">
-                              {order.studentEmail} • {order.placedAt}
+                              {order.studentEmail || order.studentName || 'Student'}
+                              {order.placedAt ? ` • ${order.placedAt}` : ''}
                             </p>
                           </div>
                         </div>
@@ -939,7 +958,7 @@ export default function ManagerPortalPage() {
                         ))}
                         <li className="pt-1 border-t border-orange-100 flex justify-between font-bold text-slate-900">
                           <span>Total</span>
-                          <span>₹{order.totalPrice}</span>
+                          <span>₹{order.totalPrice ?? order.price}</span>
                         </li>
                       </ul>
 
@@ -954,7 +973,7 @@ export default function ManagerPortalPage() {
                               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
-                              Mark Ready for Pickup
+                              Mark Ready
                             </button>
                           )}
                           <button
@@ -963,7 +982,7 @@ export default function ManagerPortalPage() {
                             className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
                           >
                             <Check className="h-3.5 w-3.5" />
-                            Mark Completed
+                            Completed
                           </button>
                         </div>
                       )}
