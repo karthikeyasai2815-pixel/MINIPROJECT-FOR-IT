@@ -19,7 +19,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'South Indian',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1694849789325-914b71ab4075?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/20422123/pexels-photo-20422123/free-photo-of-food-on-plate-and-soup-in-cup.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 15,
     available: true,
   },
@@ -31,7 +31,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'South Indian',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1741376509166-cbd74b608f5a?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/35514447/pexels-photo-35514447/free-photo-of-delicious-south-indian-idli-sambar-meal.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 20,
     available: true,
   },
@@ -43,7 +43,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Chinese & Rice',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/34683317/pexels-photo-34683317/free-photo-of-delicious-shrimp-fried-rice-served-in-a-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 12,
     available: true,
   },
@@ -55,7 +55,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Meals & Biryani',
     veg: false,
     image:
-      'https://images.unsplash.com/photo-1630409346824-4f0e7b080087?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/40262796/pexels-photo-40262796/free-photo-of-delicious-biryani-with-sides-on-a-plate.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 10,
     available: true,
   },
@@ -67,7 +67,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Meals & Biryani',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1680991172715-4074203a40d3?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/29685056/pexels-photo-29685056/free-photo-of-spicy-indian-curry-in-brass-pan-on-white-background.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 14,
     available: true,
   },
@@ -79,7 +79,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Snacks & Rolls',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1566740933430-b5e70b06d2d5?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/29173104/pexels-photo-29173104/free-photo-of-delicious-indian-kathi-rolls-with-chutney.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 15,
     available: true,
   },
@@ -91,7 +91,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Snacks & Rolls',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/37153389/pexels-photo-37153389/free-photo-of-crispy-fried-samosas-on-white-paper-towel.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 25,
     available: true,
   },
@@ -103,7 +103,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Beverages',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1765690835487-8da60d318d0f?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/33542190/pexels-photo-33542190/free-photo-of-chilled-iced-coffee-on-wooden-table-outdoors.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 18,
     available: true,
   },
@@ -115,7 +115,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Beverages',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1762708156343-26472227daeb?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/34324342/pexels-photo-34324342/free-photo-of-street-vendor-pouring-traditional-chai.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 30,
     available: true,
   },
@@ -127,7 +127,7 @@ export const DEFAULT_MENU_ITEMS = [
     category: 'Snacks & Rolls',
     veg: true,
     image:
-      'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80',
+      'https://images.pexels.com/photos/5639682/pexels-photo-5639682.jpeg?auto=compress&cs=tinysrgb&w=800',
     stock: 12,
     available: true,
   },
@@ -254,7 +254,11 @@ export function loadMenuItems() {
 }
 
 export function saveMenuItems(items) {
-  localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(items))
+  try {
+    localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(items))
+  } catch {
+    // Ignore storage quota errors for very large base64 uploads
+  }
 }
 
 export function loadTableSlots() {

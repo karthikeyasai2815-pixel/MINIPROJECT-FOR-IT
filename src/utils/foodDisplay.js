@@ -7,41 +7,136 @@ export const CATEGORY_BADGE_STYLES = {
   Desserts: 'bg-pink-100 text-pink-800 border-pink-200',
 }
 
-export const FALLBACK_FOOD_IMAGE =
-  'https://images.unsplash.com/photo-1742281257687-092746ad6021?auto=format&fit=crop&w=800&q=80'
+const FOOD_PLATE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="50%" stop-color="#FFEDD5"/>
+      <stop offset="100%" stop-color="#FFE4E6"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="250" y1="110" x2="550" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="400" cy="225" r="145" fill="#FFFFFF" stroke="#FDBA74" stroke-width="6"/>
+  <circle cx="400" cy="225" r="112" fill="#FFF7ED" stroke="#FB923C" stroke-width="2" stroke-dasharray="8 8"/>
+  <path d="M330 245 C330 190 470 190 470 245 Z" fill="url(#accent)"/>
+  <rect x="315" y="245" width="170" height="14" rx="7" fill="#EA580C"/>
+  <circle cx="400" cy="184" r="10" fill="#F59E0B"/>
+  <path d="M220 155 v140 M210 155 v45 a10 10 0 0 0 20 0 v-45 M220 200 v95" stroke="#EA580C" stroke-width="8" stroke-linecap="round"/>
+  <path d="M580 155 c16 0 22 30 10 50 l-10 15 v75" stroke="#EA580C" stroke-width="8" stroke-linecap="round"/>
+</svg>`
+
+export const SVG_FOOD_FALLBACK = `data:image/svg+xml;utf8,${encodeURIComponent(FOOD_PLATE_SVG)}`
+
+export const PLATED_MEAL_PHOTO =
+  'https://images.pexels.com/photos/5410418/pexels-photo-5410418.jpeg?auto=compress&cs=tinysrgb&w=800'
 
 const FOOD_IMAGE_KEYWORDS = [
-  ['dosa', 'https://images.unsplash.com/photo-1694849789325-914b71ab4075?auto=format&fit=crop&w=800&q=80'],
-  ['idli', 'https://images.unsplash.com/photo-1741376509166-cbd74b608f5a?auto=format&fit=crop&w=800&q=80'],
-  ['biryani', 'https://images.unsplash.com/photo-1630409346824-4f0e7b080087?auto=format&fit=crop&w=800&q=80'],
-  ['fried rice', 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80'],
-  ['noodles', 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80'],
-  ['samosa', 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80'],
-  ['puff', 'https://images.unsplash.com/photo-1732519970445-8f2d6998961f?auto=format&fit=crop&w=800&q=80'],
-  ['burger', 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80'],
-  ['pizza', 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80'],
-  ['sandwich', 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80'],
-  ['coffee', 'https://images.unsplash.com/photo-1765690835487-8da60d318d0f?auto=format&fit=crop&w=800&q=80'],
-  ['chai', 'https://images.unsplash.com/photo-1762708156343-26472227daeb?auto=format&fit=crop&w=800&q=80'],
-  ['tea', 'https://images.unsplash.com/photo-1762708156343-26472227daeb?auto=format&fit=crop&w=800&q=80'],
-  ['juice', 'https://images.unsplash.com/photo-1613478223719-2ab802602423?auto=format&fit=crop&w=800&q=80'],
-  ['roll', 'https://images.unsplash.com/photo-1566740933430-b5e70b06d2d5?auto=format&fit=crop&w=800&q=80'],
-  ['wrap', 'https://images.unsplash.com/photo-1566740933430-b5e70b06d2d5?auto=format&fit=crop&w=800&q=80'],
-  ['parotta', 'https://images.unsplash.com/photo-1742599361498-79824d24e355?auto=format&fit=crop&w=800&q=80'],
-  ['paratha', 'https://images.unsplash.com/photo-1742599361498-79824d24e355?auto=format&fit=crop&w=800&q=80'],
-  ['meals', 'https://images.unsplash.com/photo-1742281257687-092746ad6021?auto=format&fit=crop&w=800&q=80'],
-  ['thali', 'https://images.unsplash.com/photo-1742281257687-092746ad6021?auto=format&fit=crop&w=800&q=80'],
-  ['paneer', 'https://images.unsplash.com/photo-1680991172715-4074203a40d3?auto=format&fit=crop&w=800&q=80'],
-  ['chicken', 'https://images.unsplash.com/photo-1559528896-c5310744cce8?auto=format&fit=crop&w=800&q=80'],
+  [
+    'dosa',
+    'https://images.pexels.com/photos/20422123/pexels-photo-20422123/free-photo-of-food-on-plate-and-soup-in-cup.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'idli',
+    'https://images.pexels.com/photos/35514447/pexels-photo-35514447/free-photo-of-delicious-south-indian-idli-sambar-meal.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'biryani',
+    'https://images.pexels.com/photos/40262796/pexels-photo-40262796/free-photo-of-delicious-biryani-with-sides-on-a-plate.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'fried rice',
+    'https://images.pexels.com/photos/34683317/pexels-photo-34683317/free-photo-of-delicious-shrimp-fried-rice-served-in-a-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'noodles',
+    'https://images.pexels.com/photos/39359499/pexels-photo-39359499/free-photo-of-delicious-nepali-stir-fried-noodles-with-veggies.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'samosa',
+    'https://images.pexels.com/photos/37153389/pexels-photo-37153389/free-photo-of-crispy-fried-samosas-on-white-paper-towel.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'puff',
+    'https://images.pexels.com/photos/37153389/pexels-photo-37153389/free-photo-of-crispy-fried-samosas-on-white-paper-towel.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'burger',
+    'https://images.pexels.com/photos/33502810/pexels-photo-33502810/free-photo-of-delicious-juicy-cheeseburgers-with-lettuce-and-tomato.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'pizza',
+    'https://images.pexels.com/photos/4109136/pexels-photo-4109136.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'sandwich',
+    'https://images.pexels.com/photos/5639682/pexels-photo-5639682.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'coffee',
+    'https://images.pexels.com/photos/33542190/pexels-photo-33542190/free-photo-of-chilled-iced-coffee-on-wooden-table-outdoors.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'chai',
+    'https://images.pexels.com/photos/34324342/pexels-photo-34324342/free-photo-of-street-vendor-pouring-traditional-chai.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'tea',
+    'https://images.pexels.com/photos/34324342/pexels-photo-34324342/free-photo-of-street-vendor-pouring-traditional-chai.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'juice',
+    'https://images.pexels.com/photos/41417478/pexels-photo-41417478/free-photo-of-refreshing-iced-tea-on-table-with-menu.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'roll',
+    'https://images.pexels.com/photos/29173104/pexels-photo-29173104/free-photo-of-delicious-indian-kathi-rolls-with-chutney.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'wrap',
+    'https://images.pexels.com/photos/29173104/pexels-photo-29173104/free-photo-of-delicious-indian-kathi-rolls-with-chutney.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'parotta',
+    'https://images.pexels.com/photos/29148133/pexels-photo-29148133/free-photo-of-traditional-indian-thali-meal-with-naan-bread.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'paratha',
+    'https://images.pexels.com/photos/29148133/pexels-photo-29148133/free-photo-of-traditional-indian-thali-meal-with-naan-bread.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'meals',
+    'https://images.pexels.com/photos/5410418/pexels-photo-5410418.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'thali',
+    'https://images.pexels.com/photos/5410418/pexels-photo-5410418.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'paneer',
+    'https://images.pexels.com/photos/29685056/pexels-photo-29685056/free-photo-of-spicy-indian-curry-in-brass-pan-on-white-background.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
+  [
+    'chicken',
+    'https://images.pexels.com/photos/40262796/pexels-photo-40262796/free-photo-of-delicious-biryani-with-sides-on-a-plate.jpeg?auto=compress&cs=tinysrgb&w=800',
+  ],
 ]
 
 const CATEGORY_FALLBACK_IMAGES = {
-  'South Indian': 'https://images.unsplash.com/photo-1694849789325-914b71ab4075?auto=format&fit=crop&w=800&q=80',
-  'Snacks & Rolls': 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
-  'Meals & Biryani': 'https://images.unsplash.com/photo-1630409346824-4f0e7b080087?auto=format&fit=crop&w=800&q=80',
-  'Chinese & Rice': 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80',
-  Beverages: 'https://images.unsplash.com/photo-1765690835487-8da60d318d0f?auto=format&fit=crop&w=800&q=80',
-  Desserts: FALLBACK_FOOD_IMAGE,
+  'South Indian':
+    'https://images.pexels.com/photos/20422123/pexels-photo-20422123/free-photo-of-food-on-plate-and-soup-in-cup.jpeg?auto=compress&cs=tinysrgb&w=800',
+  'Snacks & Rolls':
+    'https://images.pexels.com/photos/37153389/pexels-photo-37153389/free-photo-of-crispy-fried-samosas-on-white-paper-towel.jpeg?auto=compress&cs=tinysrgb&w=800',
+  'Meals & Biryani':
+    'https://images.pexels.com/photos/40262796/pexels-photo-40262796/free-photo-of-delicious-biryani-with-sides-on-a-plate.jpeg?auto=compress&cs=tinysrgb&w=800',
+  'Chinese & Rice':
+    'https://images.pexels.com/photos/34683317/pexels-photo-34683317/free-photo-of-delicious-shrimp-fried-rice-served-in-a-bowl.jpeg?auto=compress&cs=tinysrgb&w=800',
+  Beverages:
+    'https://images.pexels.com/photos/33542190/pexels-photo-33542190/free-photo-of-chilled-iced-coffee-on-wooden-table-outdoors.jpeg?auto=compress&cs=tinysrgb&w=800',
+  Desserts: PLATED_MEAL_PHOTO,
 }
 
 export function matchFoodImageByName(name, category) {
@@ -51,12 +146,13 @@ export function matchFoodImageByName(name, category) {
   if (category && CATEGORY_FALLBACK_IMAGES[category]) {
     return CATEGORY_FALLBACK_IMAGES[category]
   }
-  return FALLBACK_FOOD_IMAGE
+  return PLATED_MEAL_PHOTO
 }
 
 export function getFoodImage(item) {
-  if (item?.image && item.image.trim()) {
-    return item.image.trim()
+  const raw = item?.image?.trim() || ''
+  if (raw && !raw.includes('images.unsplash.com')) {
+    return raw
   }
   return matchFoodImageByName(item?.name, item?.category)
 }
@@ -65,7 +161,7 @@ export function handleFoodImageError(event) {
   const img = event.currentTarget
   if (img.dataset.fallbackApplied === 'true') return
   img.dataset.fallbackApplied = 'true'
-  img.src = FALLBACK_FOOD_IMAGE
+  img.src = SVG_FOOD_FALLBACK
 }
 
 export function inferIsVeg(item) {

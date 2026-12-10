@@ -6,7 +6,7 @@ import MenuSection from '../components/MenuSection'
 import TableBookingSection from '../components/TableBookingSection'
 import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
-import { FALLBACK_FOOD_IMAGE, handleFoodImageError } from '../utils/foodDisplay'
+import { handleFoodImageError, PLATED_MEAL_PHOTO } from '../utils/foodDisplay'
 import {
   loadAvailableTables,
   loadBookings,
@@ -192,8 +192,9 @@ export default function DashboardPage() {
           className="group relative overflow-hidden rounded-3xl shadow-xl shadow-orange-200/70 border border-orange-200/70 h-44 sm:h-52 animate-fade-in-up"
         >
           <img
-            src={FALLBACK_FOOD_IMAGE}
+            src={PLATED_MEAL_PHOTO}
             alt="Freshly prepared CampusBite canteen meals"
+            referrerPolicy="no-referrer"
             onError={handleFoodImageError}
             className="absolute inset-0 h-full w-full object-cover animate-hero-zoom group-hover:scale-110 transition-transform duration-700"
           />

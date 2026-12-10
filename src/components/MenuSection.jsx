@@ -140,6 +140,7 @@ export default function MenuSection({
                         src={getFoodImage(item)}
                         alt={item.name}
                         loading="lazy"
+                        referrerPolicy="no-referrer"
                         onError={handleFoodImageError}
                         className="w-full h-44 object-cover rounded-t-2xl group-hover:scale-105 transition-transform duration-500"
                       />
@@ -291,6 +292,7 @@ export default function MenuSection({
                       <img
                         src={getFoodImage(entry)}
                         alt={entry.name}
+                        referrerPolicy="no-referrer"
                         onError={handleFoodImageError}
                         className="h-10 w-10 rounded-xl object-cover border border-orange-200 shrink-0"
                       />
