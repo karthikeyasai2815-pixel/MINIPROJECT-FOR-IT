@@ -10,10 +10,10 @@ import { handleFoodImageError, PLATED_MEAL_PHOTO } from '../utils/foodDisplay'
 import {
   createBookingWithSync,
   createOrderWithSync,
-  saveMenuItemWithSync,
   subscribeAvailableTables,
   subscribeMenuItems,
   updateAvailableTablesWithSync,
+  updateMenuItemWithSync,
 } from '../utils/firestoreSync'
 import {
   loadAvailableTables,
@@ -49,9 +49,9 @@ export default function DashboardPage() {
   }, [])
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Student'
-  const userEmail = user?.email || ''
+  const userEmail = user?.email || 'student'
   const userUid = user?.uid || ''
-  const isManager = isAuthorizedManager(userEmail)
+  const isManager = isAuthorizedManager(user?.email)
 
   const handleAddToCart = (itemId) => {
     const targetItem = menuItems.find((m) => m.id === itemId)
@@ -112,7 +112,7 @@ export default function DashboardPage() {
     )
 
     updatedItems.forEach((item) => {
-      void saveMenuItemWithSync(item)
+      void updateMenuItemWithSync(item)
     })
 
     void createOrderWithSync({

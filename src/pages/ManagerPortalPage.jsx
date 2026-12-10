@@ -31,16 +31,17 @@ import {
   matchFoodImageByName,
 } from '../utils/foodDisplay'
 import {
+  addMenuItemWithSync,
   deleteMenuItemWithSync,
   mergeSyncedRecords,
   normalizeOrderRecord,
-  saveMenuItemWithSync,
   subscribeAllBookings,
   subscribeAllOrders,
   subscribeAvailableTables,
   subscribeMenuItems,
   updateAvailableTablesWithSync,
   updateBookingStatusWithSync,
+  updateMenuItemWithSync,
   updateOrderStatusWithSync,
 } from '../utils/firestoreSync'
 import {
@@ -147,7 +148,7 @@ export default function ManagerPortalPage() {
     updateAndPersistTables(parsed)
   }
 
-  const handleAddItem = (e) => {
+  const handleAddItem = async (e) => {
     e.preventDefault()
     setFormError('')
 
@@ -167,8 +168,7 @@ export default function ManagerPortalPage() {
 
     const resolvedImage = imageUrl.trim() || matchFoodImageByName(trimmedName, category)
 
-    const newItem = {
-      id: `item-${Date.now()}`,
+    const newItemInput = {
       name: trimmedName,
       price: Math.round(parsedPrice),
       prepTime: Math.max(1, Math.round(parsedPrep)),
@@ -179,8 +179,6 @@ export default function ManagerPortalPage() {
       available: parsedStock > 0,
     }
 
-    setMenuItems((prev) => [...prev, newItem])
-    void saveMenuItemWithSync(newItem)
     setName('')
     setPrice('')
     setPrepTime('10')
@@ -188,6 +186,12 @@ export default function ManagerPortalPage() {
     setVeg(true)
     setImageUrl('')
     setUploadedFileName('')
+
+    const savedItem = await addMenuItemWithSync(newItemInput)
+    setMenuItems((prev) => {
+      if (prev.some((item) => item.id === savedItem.id)) return prev
+      return [...prev, savedItem]
+    })
   }
 
   const handleToggleAvailability = (id) => {
@@ -200,7 +204,7 @@ export default function ManagerPortalPage() {
       stock: nextAvailable ? (target.stock > 0 ? target.stock : 10) : 0,
     }
     setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
-    void saveMenuItemWithSync(updated)
+    void updateMenuItemWithSync(updated)
   }
 
   const handleRestockDelta = (id, delta) => {
@@ -213,7 +217,7 @@ export default function ManagerPortalPage() {
       available: nextStock > 0,
     }
     setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
-    void saveMenuItemWithSync(updated)
+    void updateMenuItemWithSync(updated)
   }
 
   const handleRestockExact = (id) => {
@@ -230,7 +234,7 @@ export default function ManagerPortalPage() {
       available: nextStock > 0,
     }
     setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
-    void saveMenuItemWithSync(updated)
+    void updateMenuItemWithSync(updated)
     setRestockInputs((prev) => ({ ...prev, [id]: '' }))
   }
 
@@ -251,7 +255,7 @@ export default function ManagerPortalPage() {
     if (!target) return
     const updated = { ...target, price: Math.round(parsed) }
     setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
-    void saveMenuItemWithSync(updated)
+    void updateMenuItemWithSync(updated)
     setEditingId(null)
     setEditPrice('')
   }
@@ -1045,7 +1049,7 @@ export default function ManagerPortalPage() {
                         </span>
                       </div>
                       <p className="text-sm font-bold text-slate-900">
-                        {booking.slotLabel} • Table #{booking.tableNumber} ({booking.seats} seats)
+                        {booking.slotTime || booking.slotLabel} • Table #{booking.tableNumber} ({booking.seats} seats)
                       </p>
                       <p className="text-xs text-slate-500">
                         {booking.studentName || 'Student'} ({booking.studentEmail}) • Booked at{' '}

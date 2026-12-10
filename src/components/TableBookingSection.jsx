@@ -10,6 +10,7 @@ function generateTableBooking(selectedSlot, seatCount) {
     id: `bk-${Date.now()}`,
     bookingCode,
     slotId: selectedSlot.id,
+    slotTime: selectedSlot.label,
     slotLabel: selectedSlot.label,
     seats: seatCount,
     tableNumber: tableNum,
