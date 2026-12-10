@@ -8,6 +8,7 @@ import {
   ChefHat,
   Eye,
   Image as ImageIcon,
+  Loader2,
   LogOut,
   Minus,
   Package,
@@ -21,6 +22,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react'
+import { uploadToCloudinary } from '../cloudinary'
 import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
 import {
@@ -78,7 +80,10 @@ export default function ManagerPortalPage() {
   const [category, setCategory] = useState(MENU_CATEGORIES[0])
   const [veg, setVeg] = useState(true)
   const [imageUrl, setImageUrl] = useState('')
-  const [uploadedFileName, setUploadedFileName] = useState('')
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [localPreviewUrl, setLocalPreviewUrl] = useState('')
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [uploadingItemId, setUploadingItemId] = useState(null)
   const [formError, setFormError] = useState('')
 
   const [editingId, setEditingId] = useState(null)
@@ -112,25 +117,60 @@ export default function ManagerPortalPage() {
     }
   }, [])
 
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl)
+      }
+    }
+  }, [localPreviewUrl])
+
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Canteen Manager'
   const userEmail = user?.email || ''
   const isManager = isAuthorizedManager(userEmail)
 
-  const previewImageUrl = imageUrl.trim() || matchFoodImageByName(name, category)
+  const previewImageUrl =
+    localPreviewUrl || imageUrl.trim() || matchFoodImageByName(name, category)
+
+  const clearSelectedFile = () => {
+    if (localPreviewUrl) {
+      URL.revokeObjectURL(localPreviewUrl)
+    }
+    setSelectedFile(null)
+    setLocalPreviewUrl('')
+  }
 
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageUrl(reader.result)
-        setUploadedFileName(file.name)
-      }
+    if (localPreviewUrl) {
+      URL.revokeObjectURL(localPreviewUrl)
     }
-    reader.readAsDataURL(file)
+    setSelectedFile(file)
+    setLocalPreviewUrl(URL.createObjectURL(file))
+    setImageUrl('')
+    setFormError('')
     e.target.value = ''
+  }
+
+  const handleUpdateItemPhoto = async (item, e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    setUploadingItemId(item.id)
+    try {
+      const secureUrl = await uploadToCloudinary(file)
+      const updated = { ...item, image: secureUrl }
+      setMenuItems((prev) => prev.map((entry) => (entry.id === item.id ? updated : entry)))
+      await updateMenuItemWithSync(updated)
+    } catch (error) {
+      console.error('Cloudinary photo update failed:', error)
+      alert('Photo Upload Error: ' + (error?.message || String(error)))
+    } finally {
+      setUploadingItemId(null)
+    }
   }
 
   const updateAndPersistTables = (nextValue) => {
@@ -166,7 +206,19 @@ export default function ManagerPortalPage() {
       return
     }
 
-    const resolvedImage = imageUrl.trim() || matchFoodImageByName(trimmedName, category)
+    let resolvedImage = imageUrl.trim() || matchFoodImageByName(trimmedName, category)
+
+    if (selectedFile) {
+      setIsUploadingImage(true)
+      try {
+        resolvedImage = await uploadToCloudinary(selectedFile)
+      } catch (error) {
+        setFormError(error?.message || 'Failed to upload image to Cloudinary.')
+        return
+      } finally {
+        setIsUploadingImage(false)
+      }
+    }
 
     const newItemInput = {
       name: trimmedName,
@@ -185,7 +237,7 @@ export default function ManagerPortalPage() {
     setInitialStock('15')
     setVeg(true)
     setImageUrl('')
-    setUploadedFileName('')
+    clearSelectedFile()
 
     const savedItem = await addMenuItemWithSync(newItemInput)
     setMenuItems((prev) => {
@@ -605,13 +657,14 @@ export default function ManagerPortalPage() {
                       id="mgr-image"
                       type="url"
                       placeholder="https://images.pexels.com/... or upload a photo"
-                      value={uploadedFileName ? `Uploaded: ${uploadedFileName}` : imageUrl}
-                      readOnly={Boolean(uploadedFileName)}
+                      value={selectedFile ? `Selected: ${selectedFile.name}` : imageUrl}
+                      readOnly={Boolean(selectedFile)}
+                      disabled={isUploadingImage}
                       onChange={(e) => {
-                        setUploadedFileName('')
+                        clearSelectedFile()
                         setImageUrl(e.target.value)
                       }}
-                      className="w-full rounded-xl border border-orange-200 bg-orange-50/20 pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500"
+                      className="w-full rounded-xl border border-orange-200 bg-orange-50/20 pl-9 pr-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500 disabled:bg-slate-50"
                     />
                   </div>
 
@@ -621,20 +674,19 @@ export default function ManagerPortalPage() {
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={isUploadingImage}
                       onChange={handleFileUpload}
                       className="sr-only"
                     />
                   </label>
 
-                  {uploadedFileName && (
+                  {selectedFile && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setUploadedFileName('')
-                        setImageUrl('')
-                      }}
-                      aria-label="Clear uploaded photo"
-                      className="h-9 w-9 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center cursor-pointer shrink-0"
+                      disabled={isUploadingImage}
+                      onClick={clearSelectedFile}
+                      aria-label="Clear selected photo"
+                      className="h-9 w-9 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center cursor-pointer shrink-0 disabled:opacity-50"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -653,10 +705,20 @@ export default function ManagerPortalPage() {
               <div className="lg:col-span-3 flex lg:justify-end">
                 <button
                   type="submit"
-                  className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
+                  disabled={isUploadingImage}
+                  className="w-full lg:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 disabled:opacity-65 disabled:cursor-not-allowed px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
                 >
-                  <PlusCircle className="h-4 w-4" />
-                  Add Food Item
+                  {isUploadingImage ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Uploading image...
+                    </>
+                  ) : (
+                    <>
+                      <PlusCircle className="h-4 w-4" />
+                      Add Food Item
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -706,6 +768,28 @@ export default function ManagerPortalPage() {
                         onError={handleFoodImageError}
                         className="w-full h-44 object-cover rounded-t-2xl group-hover:scale-105 transition-transform duration-500"
                       />
+                      {isManager && (
+                        <label className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 hover:bg-white text-slate-800 border border-orange-200 shadow-sm backdrop-blur-sm transition cursor-pointer">
+                          {uploadingItemId === item.id ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin text-orange-600" />
+                              Uploading...
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-3 w-3 text-orange-600" />
+                              Change Photo
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={uploadingItemId === item.id}
+                            onChange={(e) => void handleUpdateItemPhoto(item, e)}
+                            className="sr-only"
+                          />
+                        </label>
+                      )}
                       <span
                         className={`absolute top-3 right-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-sm ${
                           isAvailable
