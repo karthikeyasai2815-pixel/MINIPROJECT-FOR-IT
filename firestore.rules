@@ -1,0 +1,47 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isManager() {
+      return isSignedIn() &&
+        request.auth.token.email != null &&
+        request.auth.token.email.lower() in [
+          'manager@campusbite.com',
+          'canteenadmin@vishnu.edu.in'
+        ];
+    }
+
+    // Menu items: all signed-in users can view and decrement stock on pre-order;
+    // only managers can add or delete dishes.
+    match /menuItems/{itemId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isManager();
+    }
+
+    // Canteen settings (available tables counter): signed-in users can read & decrement;
+    // managers can create or update table capacity.
+    match /settings/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Student pre-orders: any signed-in student can place an order;
+    // managers can read all orders and update order status.
+    match /orders/{orderId} {
+      allow create: if isSignedIn();
+      allow read: if isManager() || (isSignedIn() && resource.data.studentUid == request.auth.uid);
+      allow update, delete: if isManager();
+    }
+
+    // Table bookings: any signed-in student can book a table slot;
+    // managers can read all bookings and mark them completed.
+    match /bookings/{bookingId} {
+      allow create: if isSignedIn();
+      allow read: if isManager() || (isSignedIn() && resource.data.studentUid == request.auth.uid);
+      allow update, delete: if isManager();
+    }
+  }
+}

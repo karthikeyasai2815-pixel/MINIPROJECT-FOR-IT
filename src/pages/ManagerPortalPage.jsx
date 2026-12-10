@@ -31,21 +31,24 @@ import {
   matchFoodImageByName,
 } from '../utils/foodDisplay'
 import {
+  deleteMenuItemWithSync,
   mergeSyncedRecords,
   normalizeOrderRecord,
+  saveMenuItemWithSync,
   subscribeAllBookings,
   subscribeAllOrders,
+  subscribeAvailableTables,
+  subscribeMenuItems,
+  updateAvailableTablesWithSync,
   updateBookingStatusWithSync,
   updateOrderStatusWithSync,
-} from '../utils/ordersSync'
+} from '../utils/firestoreSync'
 import {
   loadAvailableTables,
   loadBookings,
   loadMenuItems,
   loadOrders,
   MENU_CATEGORIES,
-  saveAvailableTables,
-  saveMenuItems,
 } from '../utils/storage'
 
 const ORDER_STATUS_STYLES = {
@@ -85,6 +88,13 @@ export default function ManagerPortalPage() {
     const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser)
     })
+    const unsubscribeMenu = subscribeMenuItems((syncedMenu) => {
+      setMenuItems(syncedMenu)
+    })
+    const unsubscribeTables = subscribeAvailableTables((syncedTables) => {
+      setAvailableTables(syncedTables)
+      setTableInput(String(syncedTables))
+    })
     const unsubscribeOrders = subscribeAllOrders((syncedOrders) => {
       setOrders(syncedOrders)
     })
@@ -94,6 +104,8 @@ export default function ManagerPortalPage() {
 
     return () => {
       unsubscribeAuth()
+      unsubscribeMenu()
+      unsubscribeTables()
       unsubscribeOrders()
       unsubscribeBookings()
     }
@@ -120,19 +132,11 @@ export default function ManagerPortalPage() {
     e.target.value = ''
   }
 
-  const updateAndPersistMenu = (updater) => {
-    setMenuItems((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater
-      saveMenuItems(next)
-      return next
-    })
-  }
-
   const updateAndPersistTables = (nextValue) => {
     const safeCount = Math.max(0, Math.round(Number(nextValue) || 0))
-    saveAvailableTables(safeCount)
     setAvailableTables(safeCount)
     setTableInput(String(safeCount))
+    void updateAvailableTablesWithSync(safeCount)
   }
 
   const handleTableFormSubmit = (e) => {
@@ -175,7 +179,8 @@ export default function ManagerPortalPage() {
       available: parsedStock > 0,
     }
 
-    updateAndPersistMenu((prev) => [...prev, newItem])
+    setMenuItems((prev) => [...prev, newItem])
+    void saveMenuItemWithSync(newItem)
     setName('')
     setPrice('')
     setPrepTime('10')
@@ -186,31 +191,29 @@ export default function ManagerPortalPage() {
   }
 
   const handleToggleAvailability = (id) => {
-    updateAndPersistMenu((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item
-        const nextAvailable = !(item.available && item.stock > 0)
-        return {
-          ...item,
-          available: nextAvailable,
-          stock: nextAvailable ? (item.stock > 0 ? item.stock : 10) : 0,
-        }
-      }),
-    )
+    const target = menuItems.find((item) => item.id === id)
+    if (!target) return
+    const nextAvailable = !(target.available && target.stock > 0)
+    const updated = {
+      ...target,
+      available: nextAvailable,
+      stock: nextAvailable ? (target.stock > 0 ? target.stock : 10) : 0,
+    }
+    setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
+    void saveMenuItemWithSync(updated)
   }
 
   const handleRestockDelta = (id, delta) => {
-    updateAndPersistMenu((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item
-        const nextStock = Math.max(0, (item.stock || 0) + delta)
-        return {
-          ...item,
-          stock: nextStock,
-          available: nextStock > 0,
-        }
-      }),
-    )
+    const target = menuItems.find((item) => item.id === id)
+    if (!target) return
+    const nextStock = Math.max(0, (target.stock || 0) + delta)
+    const updated = {
+      ...target,
+      stock: nextStock,
+      available: nextStock > 0,
+    }
+    setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
+    void saveMenuItemWithSync(updated)
   }
 
   const handleRestockExact = (id) => {
@@ -218,23 +221,22 @@ export default function ManagerPortalPage() {
     if (raw === undefined || raw.trim() === '') return
     const parsed = Number(raw)
     if (!Number.isFinite(parsed) || parsed < 0) return
+    const target = menuItems.find((item) => item.id === id)
+    if (!target) return
     const nextStock = Math.round(parsed)
-    updateAndPersistMenu((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              stock: nextStock,
-              available: nextStock > 0,
-            }
-          : item,
-      ),
-    )
+    const updated = {
+      ...target,
+      stock: nextStock,
+      available: nextStock > 0,
+    }
+    setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
+    void saveMenuItemWithSync(updated)
     setRestockInputs((prev) => ({ ...prev, [id]: '' }))
   }
 
   const handleDeleteItem = (id) => {
-    updateAndPersistMenu((prev) => prev.filter((item) => item.id !== id))
+    setMenuItems((prev) => prev.filter((item) => item.id !== id))
+    void deleteMenuItemWithSync(id)
   }
 
   const startEditPrice = (item) => {
@@ -245,9 +247,11 @@ export default function ManagerPortalPage() {
   const saveEditPrice = (id) => {
     const parsed = Number(editPrice)
     if (!Number.isFinite(parsed) || parsed <= 0) return
-    updateAndPersistMenu((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, price: Math.round(parsed) } : item)),
-    )
+    const target = menuItems.find((item) => item.id === id)
+    if (!target) return
+    const updated = { ...target, price: Math.round(parsed) }
+    setMenuItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
+    void saveMenuItemWithSync(updated)
     setEditingId(null)
     setEditPrice('')
   }

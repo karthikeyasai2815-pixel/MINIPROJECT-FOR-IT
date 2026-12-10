@@ -7,32 +7,45 @@ import TableBookingSection from '../components/TableBookingSection'
 import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
 import { handleFoodImageError, PLATED_MEAL_PHOTO } from '../utils/foodDisplay'
-import { createBookingWithSync, createOrderWithSync } from '../utils/ordersSync'
+import {
+  createBookingWithSync,
+  createOrderWithSync,
+  saveMenuItemWithSync,
+  subscribeAvailableTables,
+  subscribeMenuItems,
+  updateAvailableTablesWithSync,
+} from '../utils/firestoreSync'
 import {
   loadAvailableTables,
   loadMenuItems,
   loadTableSlots,
-  saveAvailableTables,
-  saveMenuItems,
 } from '../utils/storage'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
   const [user, setUser] = useState(() => auth.currentUser)
   const [menuItems, setMenuItems] = useState(() => loadMenuItems())
-  const [tableSlots, setTableSlots] = useState(() => loadTableSlots())
+  const [tableSlots] = useState(() => loadTableSlots())
   const [availableTables, setAvailableTables] = useState(() => loadAvailableTables())
   const [cart, setCart] = useState({})
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser)
-      setMenuItems(loadMenuItems())
-      setTableSlots(loadTableSlots())
-      setAvailableTables(loadAvailableTables())
     })
-    return () => unsubscribe()
+    const unsubscribeMenu = subscribeMenuItems((syncedMenu) => {
+      setMenuItems(syncedMenu)
+    })
+    const unsubscribeTables = subscribeAvailableTables((syncedTables) => {
+      setAvailableTables(syncedTables)
+    })
+
+    return () => {
+      unsubscribeAuth()
+      unsubscribeMenu()
+      unsubscribeTables()
+    }
   }, [])
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Student'
@@ -82,19 +95,24 @@ export default function DashboardPage() {
       orderRecord.items.map((entry) => [entry.id, entry.qty || 1]),
     )
 
-    setMenuItems((prev) => {
-      const nextMenu = prev.map((item) => {
+    const updatedItems = []
+    setMenuItems((prev) =>
+      prev.map((item) => {
         const orderedQty = orderedQuantities.get(item.id)
         if (!orderedQty) return item
         const nextStock = Math.max(0, (item.stock ?? 0) - orderedQty)
-        return {
+        const updated = {
           ...item,
           stock: nextStock,
           available: nextStock > 0,
         }
-      })
-      saveMenuItems(nextMenu)
-      return nextMenu
+        updatedItems.push(updated)
+        return updated
+      }),
+    )
+
+    updatedItems.forEach((item) => {
+      void saveMenuItemWithSync(item)
     })
 
     void createOrderWithSync({
@@ -106,11 +124,9 @@ export default function DashboardPage() {
   }
 
   const handleBookSlot = (_slotId, bookingRecord) => {
-    setAvailableTables((prev) => {
-      const nextCount = Math.max(0, prev - 1)
-      saveAvailableTables(nextCount)
-      return nextCount
-    })
+    const nextCount = Math.max(0, availableTables - 1)
+    setAvailableTables(nextCount)
+    void updateAvailableTablesWithSync(nextCount)
 
     if (bookingRecord) {
       void createBookingWithSync({
