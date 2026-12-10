@@ -1,7 +1,11 @@
 const CLOUDINARY_CLOUD_NAME =
-  import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'YOUR_CLOUD_NAME'
+  import.meta.env.CLOUDINARY_CLOUD_NAME ||
+  import.meta.env.CLOUDINARY_CLOUD_NAME ||
+  'jmzhxtk8'
 const CLOUDINARY_UPLOAD_PRESET =
-  import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'YOUR_UPLOAD_PRESET'
+  import.meta.env.CLOUDINARY_UPLOAD_PRESET ||
+  import.meta.env.CLOUDINARY_UPLOAD_PRESET ||
+  'usq6osis'
 
 export async function uploadToCloudinary(file) {
   if (!file) {
