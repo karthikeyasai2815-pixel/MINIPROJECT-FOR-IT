@@ -4,7 +4,7 @@ import { CalendarClock, CheckCircle2, Users } from 'lucide-react'
 const SLOT_EMOJIS = ['🕛', '🕐', '🕜']
 
 function generateTableBooking(selectedSlot, seatCount) {
-  const tableNum = Math.floor(1 + Math.random() * selectedSlot.totalTables)
+  const tableNum = Math.floor(1 + Math.random() * 15)
   const bookingCode = `TBL-${Math.floor(100 + Math.random() * 900)}`
   return {
     id: `bk-${Date.now()}`,
@@ -18,22 +18,23 @@ function generateTableBooking(selectedSlot, seatCount) {
   }
 }
 
-export default function TableBookingSection({ slots, onBookSlot }) {
+export default function TableBookingSection({ slots, availableTables, onBookSlot }) {
   const [selectedSlotId, setSelectedSlotId] = useState(slots[0]?.id || '')
   const [seatCount, setSeatCount] = useState(2)
   const [reservation, setReservation] = useState(null)
   const [error, setError] = useState('')
 
   const selectedSlot = slots.find((s) => s.id === selectedSlotId)
+  const tablesAvailable = availableTables > 0
 
   const handleBook = () => {
     setError('')
-    if (!selectedSlot) {
-      setError('Please select a dining time slot.')
+    if (!tablesAvailable) {
+      setError('All Tables Full / Sold Out. Please check back later.')
       return
     }
-    if (selectedSlot.availableTables <= 0) {
-      setError('No tables left in this slot. Please pick another time.')
+    if (!selectedSlot) {
+      setError('Please select a dining time slot.')
       return
     }
 
@@ -48,7 +49,7 @@ export default function TableBookingSection({ slots, onBookSlot }) {
       className="bg-white rounded-2xl border-t-4 border-amber-500 shadow-lg shadow-orange-100 p-5 sm:p-6 animate-fade-in-up"
       style={{ animationDelay: '220ms' }}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-orange-100">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-orange-100">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
             <CalendarClock className="h-5 w-5" />
@@ -62,6 +63,16 @@ export default function TableBookingSection({ slots, onBookSlot }) {
             </p>
           </div>
         </div>
+
+        <span
+          className={`self-start sm:self-center inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${
+            tablesAvailable
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              : 'bg-rose-100 text-rose-700 border-rose-200'
+          }`}
+        >
+          {tablesAvailable ? 'Available' : 'All Tables Full / Sold Out'}
+        </span>
       </div>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -70,7 +81,7 @@ export default function TableBookingSection({ slots, onBookSlot }) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {slots.map((slot, index) => {
               const isSelected = slot.id === selectedSlotId
-              const isFull = slot.availableTables <= 0
+              const isFull = !tablesAvailable
               const slotEmoji = SLOT_EMOJIS[index % SLOT_EMOJIS.length]
 
               return (
@@ -101,17 +112,15 @@ export default function TableBookingSection({ slots, onBookSlot }) {
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                         isFull
                           ? 'bg-rose-100 text-rose-700 border-rose-200'
-                          : slot.availableTables <= 3
-                            ? 'bg-amber-100 text-amber-800 border-amber-200'
-                            : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                          : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                       }`}
                     >
-                      {slot.availableTables}/{slot.totalTables} free
+                      {isFull ? 'Sold Out' : 'Available'}
                     </span>
                   </div>
                   <p className="text-sm font-bold text-slate-900">{slot.label}</p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {isFull ? 'Slot full' : 'Tap to select slot'}
+                    {isFull ? 'All Tables Full / Sold Out' : 'Tap to select slot'}
                   </p>
                 </button>
               )
@@ -130,11 +139,14 @@ export default function TableBookingSection({ slots, onBookSlot }) {
                 <button
                   key={num}
                   type="button"
+                  disabled={!tablesAvailable}
                   onClick={() => setSeatCount(num)}
-                  className={`py-2 rounded-xl text-sm font-bold border transition-all cursor-pointer ${
-                    seatCount === num
-                      ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white border-transparent shadow-md shadow-orange-200'
-                      : 'bg-white text-slate-700 border-orange-200 hover:border-orange-400'
+                  className={`py-2 rounded-xl text-sm font-bold border transition-all ${
+                    !tablesAvailable
+                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                      : seatCount === num
+                        ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white border-transparent shadow-md shadow-orange-200 cursor-pointer'
+                        : 'bg-white text-slate-700 border-orange-200 hover:border-orange-400 cursor-pointer'
                   }`}
                 >
                   {num}
@@ -143,15 +155,24 @@ export default function TableBookingSection({ slots, onBookSlot }) {
             </div>
           </div>
 
+          {!tablesAvailable && (
+            <div
+              role="status"
+              className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 text-center"
+            >
+              All Tables Full / Sold Out
+            </div>
+          )}
+
           {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
 
           <button
             type="button"
             onClick={handleBook}
-            disabled={!selectedSlot || selectedSlot.availableTables <= 0}
-            className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+            disabled={!selectedSlot || !tablesAvailable}
+            className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-600 disabled:shadow-none px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
-            Book Slot
+            {tablesAvailable ? 'Book Slot' : 'All Tables Full / Sold Out'}
           </button>
 
           {reservation && (

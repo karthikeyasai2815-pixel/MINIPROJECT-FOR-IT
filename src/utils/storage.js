@@ -3,9 +3,12 @@ import { getFoodImage, inferIsVeg } from './foodDisplay'
 export const STORAGE_KEYS = {
   MENU: 'campusbite_menu_items',
   SLOTS: 'campusbite_table_slots',
+  AVAILABLE_TABLES: 'campusbite_available_tables',
   ORDERS: 'campusbite_orders',
   BOOKINGS: 'campusbite_table_bookings',
 }
+
+export const DEFAULT_AVAILABLE_TABLES = 15
 
 export const DEFAULT_MENU_ITEMS = [
   {
@@ -17,6 +20,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1694849789325-914b71ab4075?auto=format&fit=crop&w=800&q=80',
+    stock: 15,
     available: true,
   },
   {
@@ -28,6 +32,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1741376509166-cbd74b608f5a?auto=format&fit=crop&w=800&q=80',
+    stock: 20,
     available: true,
   },
   {
@@ -39,6 +44,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80',
+    stock: 12,
     available: true,
   },
   {
@@ -50,6 +56,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: false,
     image:
       'https://images.unsplash.com/photo-1630409346824-4f0e7b080087?auto=format&fit=crop&w=800&q=80',
+    stock: 10,
     available: true,
   },
   {
@@ -61,6 +68,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1680991172715-4074203a40d3?auto=format&fit=crop&w=800&q=80',
+    stock: 14,
     available: true,
   },
   {
@@ -72,6 +80,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1566740933430-b5e70b06d2d5?auto=format&fit=crop&w=800&q=80',
+    stock: 15,
     available: true,
   },
   {
@@ -83,6 +92,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80',
+    stock: 25,
     available: true,
   },
   {
@@ -94,6 +104,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1765690835487-8da60d318d0f?auto=format&fit=crop&w=800&q=80',
+    stock: 18,
     available: true,
   },
   {
@@ -105,6 +116,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1762708156343-26472227daeb?auto=format&fit=crop&w=800&q=80',
+    stock: 30,
     available: true,
   },
   {
@@ -116,6 +128,7 @@ export const DEFAULT_MENU_ITEMS = [
     veg: true,
     image:
       'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80',
+    stock: 12,
     available: true,
   },
 ]
@@ -221,8 +234,16 @@ export function loadMenuItems() {
   if (Array.isArray(stored) && stored.length > 0) {
     return stored.map((item) => {
       const { emoji: _removedEmoji, ...rest } = item
+      const stock =
+        typeof item.stock === 'number' && Number.isFinite(item.stock)
+          ? Math.max(0, Math.round(item.stock))
+          : item.available === false
+            ? 0
+            : 15
       return {
         ...rest,
+        stock,
+        available: stock > 0 && item.available !== false,
         veg: inferIsVeg(item),
         image: getFoodImage(item),
       }
@@ -247,6 +268,28 @@ export function loadTableSlots() {
 
 export function saveTableSlots(slots) {
   localStorage.setItem(STORAGE_KEYS.SLOTS, JSON.stringify(slots))
+}
+
+export function loadAvailableTables() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.AVAILABLE_TABLES)
+    if (raw === null) {
+      localStorage.setItem(STORAGE_KEYS.AVAILABLE_TABLES, String(DEFAULT_AVAILABLE_TABLES))
+      return DEFAULT_AVAILABLE_TABLES
+    }
+    const parsed = Number(raw)
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      return Math.round(parsed)
+    }
+  } catch {
+    // Fallback to default
+  }
+  return DEFAULT_AVAILABLE_TABLES
+}
+
+export function saveAvailableTables(count) {
+  const safeCount = Math.max(0, Math.round(Number(count) || 0))
+  localStorage.setItem(STORAGE_KEYS.AVAILABLE_TABLES, String(safeCount))
 }
 
 export function loadOrders() {

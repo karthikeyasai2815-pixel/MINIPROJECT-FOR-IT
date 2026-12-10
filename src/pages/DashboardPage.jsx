@@ -8,13 +8,15 @@ import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
 import { FALLBACK_FOOD_IMAGE, handleFoodImageError } from '../utils/foodDisplay'
 import {
+  loadAvailableTables,
   loadBookings,
   loadMenuItems,
   loadOrders,
   loadTableSlots,
+  saveAvailableTables,
   saveBookings,
+  saveMenuItems,
   saveOrders,
-  saveTableSlots,
 } from '../utils/storage'
 
 export default function DashboardPage() {
@@ -22,6 +24,7 @@ export default function DashboardPage() {
   const [user, setUser] = useState(() => auth.currentUser)
   const [menuItems, setMenuItems] = useState(() => loadMenuItems())
   const [tableSlots, setTableSlots] = useState(() => loadTableSlots())
+  const [availableTables, setAvailableTables] = useState(() => loadAvailableTables())
   const [cart, setCart] = useState({})
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
@@ -30,6 +33,7 @@ export default function DashboardPage() {
       setUser(firebaseUser)
       setMenuItems(loadMenuItems())
       setTableSlots(loadTableSlots())
+      setAvailableTables(loadAvailableTables())
     })
     return () => unsubscribe()
   }, [])
@@ -39,20 +43,29 @@ export default function DashboardPage() {
   const isManager = isAuthorizedManager(userEmail)
 
   const handleAddToCart = (itemId) => {
-    setCart((prev) => ({
-      ...prev,
-      [itemId]: (prev[itemId] || 0) + 1,
-    }))
+    const targetItem = menuItems.find((m) => m.id === itemId)
+    if (!targetItem || !targetItem.available || targetItem.stock <= 0) return
+
+    setCart((prev) => {
+      const currentQty = prev[itemId] || 0
+      if (currentQty >= targetItem.stock) return prev
+      return {
+        ...prev,
+        [itemId]: currentQty + 1,
+      }
+    })
   }
 
   const handleUpdateQty = (itemId, nextQty) => {
+    const targetItem = menuItems.find((m) => m.id === itemId)
     setCart((prev) => {
-      if (nextQty <= 0) {
+      if (nextQty <= 0 || !targetItem || targetItem.stock <= 0) {
         const copy = { ...prev }
         delete copy[itemId]
         return copy
       }
-      return { ...prev, [itemId]: nextQty }
+      const clampedQty = Math.min(nextQty, targetItem.stock)
+      return { ...prev, [itemId]: clampedQty }
     })
   }
 
@@ -67,6 +80,25 @@ export default function DashboardPage() {
   const handleClearCart = () => setCart({})
 
   const handlePlaceOrder = (orderRecord) => {
+    const orderedQuantities = new Map(
+      orderRecord.items.map((entry) => [entry.id, entry.qty || 1]),
+    )
+
+    setMenuItems((prev) => {
+      const nextMenu = prev.map((item) => {
+        const orderedQty = orderedQuantities.get(item.id)
+        if (!orderedQty) return item
+        const nextStock = Math.max(0, (item.stock ?? 0) - orderedQty)
+        return {
+          ...item,
+          stock: nextStock,
+          available: nextStock > 0,
+        }
+      })
+      saveMenuItems(nextMenu)
+      return nextMenu
+    })
+
     const existingOrders = loadOrders()
     saveOrders([
       {
@@ -78,15 +110,11 @@ export default function DashboardPage() {
     ])
   }
 
-  const handleBookSlot = (slotId, bookingRecord) => {
-    setTableSlots((prev) => {
-      const next = prev.map((slot) =>
-        slot.id === slotId && slot.availableTables > 0
-          ? { ...slot, availableTables: slot.availableTables - 1 }
-          : slot,
-      )
-      saveTableSlots(next)
-      return next
+  const handleBookSlot = (_slotId, bookingRecord) => {
+    setAvailableTables((prev) => {
+      const nextCount = Math.max(0, prev - 1)
+      saveAvailableTables(nextCount)
+      return nextCount
     })
 
     if (bookingRecord) {
@@ -193,7 +221,11 @@ export default function DashboardPage() {
           onPlaceOrder={handlePlaceOrder}
         />
 
-        <TableBookingSection slots={tableSlots} onBookSlot={handleBookSlot} />
+        <TableBookingSection
+          slots={tableSlots}
+          availableTables={availableTables}
+          onBookSlot={handleBookSlot}
+        />
       </main>
     </div>
   )

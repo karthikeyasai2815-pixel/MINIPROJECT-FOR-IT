@@ -54,8 +54,9 @@ export default function MenuSection({
 
   const cartEntries = Object.entries(cart)
     .map(([itemId, qty]) => {
-      const item = menuItems.find((m) => m.id === itemId && m.available)
-      return item ? { ...item, qty } : null
+      const item = menuItems.find((m) => m.id === itemId && m.available && m.stock > 0)
+      if (!item) return null
+      return { ...item, qty: Math.min(qty, item.stock) }
     })
     .filter(Boolean)
 
@@ -116,6 +117,8 @@ export default function MenuSection({
           ) : (
             filteredItems.map((item, index) => {
               const qtyInCart = cart[item.id] || 0
+              const isAvailable = item.available && item.stock > 0
+              const atLimit = isAvailable && qtyInCart >= item.stock
               const categoryStyle =
                 CATEGORY_BADGE_STYLES[item.category] ||
                 'bg-amber-100 text-amber-800 border-amber-200'
@@ -126,7 +129,7 @@ export default function MenuSection({
                   key={item.id}
                   style={{ animationDelay: `${Math.min(index, 9) * 65}ms` }}
                   className={`group bg-white rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all animate-fade-in-up ${
-                    item.available
+                    isAvailable
                       ? 'border-orange-500 hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-100'
                       : 'border-rose-300 opacity-75'
                   }`}
@@ -142,12 +145,12 @@ export default function MenuSection({
                       />
                       <span
                         className={`absolute top-3 right-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border shadow-sm ${
-                          item.available
+                          isAvailable
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                             : 'bg-rose-100 text-rose-700 border-rose-200'
                         }`}
                       >
-                        {item.available ? 'Available' : 'Sold Out'}
+                        {isAvailable ? 'Available' : 'Sold Out'}
                       </span>
                     </div>
 
@@ -189,14 +192,19 @@ export default function MenuSection({
                   </div>
 
                   <div className="p-5 pt-4 mt-4 border-t border-orange-100">
-                    {item.available ? (
+                    {isAvailable ? (
                       <button
                         type="button"
+                        disabled={atLimit}
                         onClick={() => onAddToCart(item.id)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed px-3.5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
                       >
                         <Plus className="h-4 w-4" />
-                        {qtyInCart > 0 ? `Add to Order (${qtyInCart} in cart)` : 'Add to Order'}
+                        {atLimit
+                          ? `Max Limit in Cart (${qtyInCart})`
+                          : qtyInCart > 0
+                            ? `Add to Order (${qtyInCart} in cart)`
+                            : 'Add to Order'}
                       </button>
                     ) : (
                       <button
@@ -204,7 +212,7 @@ export default function MenuSection({
                         disabled
                         className="w-full rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-sm font-semibold text-rose-500 cursor-not-allowed"
                       >
-                        Currently Sold Out
+                        Sold Out
                       </button>
                     )}
                   </div>
@@ -310,9 +318,10 @@ export default function MenuSection({
                       </span>
                       <button
                         type="button"
+                        disabled={entry.qty >= entry.stock}
                         aria-label={`Increase quantity of ${entry.name}`}
                         onClick={() => onUpdateQty(entry.id, entry.qty + 1)}
-                        className="h-7 w-7 rounded-lg border border-orange-200 flex items-center justify-center text-orange-700 hover:bg-orange-50 cursor-pointer"
+                        className="h-7 w-7 rounded-lg border border-orange-200 flex items-center justify-center text-orange-700 hover:bg-orange-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>

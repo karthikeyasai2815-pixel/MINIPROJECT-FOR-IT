@@ -9,7 +9,10 @@ import {
   Eye,
   Image as ImageIcon,
   LogOut,
+  Minus,
+  Package,
   Pencil,
+  Plus,
   PlusCircle,
   ShoppingBag,
   Ticket,
@@ -17,6 +20,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react'
+import { isAuthorizedManager } from '../config/roles'
 import { auth } from '../firebase'
 import {
   CATEGORY_BADGE_STYLES,
@@ -26,15 +30,15 @@ import {
   matchFoodImageByName,
 } from '../utils/foodDisplay'
 import {
+  loadAvailableTables,
   loadBookings,
   loadMenuItems,
   loadOrders,
-  loadTableSlots,
   MENU_CATEGORIES,
+  saveAvailableTables,
   saveBookings,
   saveMenuItems,
   saveOrders,
-  saveTableSlots,
 } from '../utils/storage'
 
 const ORDER_STATUS_STYLES = {
@@ -47,6 +51,8 @@ export default function ManagerPortalPage() {
   const navigate = useNavigate()
   const [user, setUser] = useState(() => auth.currentUser)
   const [menuItems, setMenuItems] = useState(() => loadMenuItems())
+  const [availableTables, setAvailableTables] = useState(() => loadAvailableTables())
+  const [tableInput, setTableInput] = useState(() => String(loadAvailableTables()))
   const [orders, setOrders] = useState(() => loadOrders())
   const [bookings, setBookings] = useState(() => loadBookings())
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -54,6 +60,7 @@ export default function ManagerPortalPage() {
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [prepTime, setPrepTime] = useState('10')
+  const [initialStock, setInitialStock] = useState('15')
   const [category, setCategory] = useState(MENU_CATEGORIES[0])
   const [veg, setVeg] = useState(true)
   const [imageUrl, setImageUrl] = useState('')
@@ -61,6 +68,7 @@ export default function ManagerPortalPage() {
 
   const [editingId, setEditingId] = useState(null)
   const [editPrice, setEditPrice] = useState('')
+  const [restockInputs, setRestockInputs] = useState({})
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
@@ -71,6 +79,7 @@ export default function ManagerPortalPage() {
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Canteen Manager'
   const userEmail = user?.email || ''
+  const isManager = isAuthorizedManager(userEmail)
 
   const previewImageUrl = imageUrl.trim() || matchFoodImageByName(name, category)
 
@@ -82,6 +91,21 @@ export default function ManagerPortalPage() {
     })
   }
 
+  const updateAndPersistTables = (nextValue) => {
+    const safeCount = Math.max(0, Math.round(Number(nextValue) || 0))
+    saveAvailableTables(safeCount)
+    setAvailableTables(safeCount)
+    setTableInput(String(safeCount))
+  }
+
+  const handleTableFormSubmit = (e) => {
+    e.preventDefault()
+    if (tableInput.trim() === '') return
+    const parsed = Number(tableInput)
+    if (!Number.isFinite(parsed) || parsed < 0) return
+    updateAndPersistTables(parsed)
+  }
+
   const handleAddItem = (e) => {
     e.preventDefault()
     setFormError('')
@@ -89,6 +113,7 @@ export default function ManagerPortalPage() {
     const trimmedName = name.trim()
     const parsedPrice = Number(price)
     const parsedPrep = Number(prepTime) || 10
+    const parsedStock = Math.max(0, Math.round(Number(initialStock) || 0))
 
     if (!trimmedName) {
       setFormError('Please enter a food item name.')
@@ -109,21 +134,65 @@ export default function ManagerPortalPage() {
       category,
       veg,
       image: resolvedImage,
-      available: true,
+      stock: parsedStock,
+      available: parsedStock > 0,
     }
 
     updateAndPersistMenu((prev) => [...prev, newItem])
     setName('')
     setPrice('')
     setPrepTime('10')
+    setInitialStock('15')
     setVeg(true)
     setImageUrl('')
   }
 
   const handleToggleAvailability = (id) => {
     updateAndPersistMenu((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, available: !item.available } : item)),
+      prev.map((item) => {
+        if (item.id !== id) return item
+        const nextAvailable = !(item.available && item.stock > 0)
+        return {
+          ...item,
+          available: nextAvailable,
+          stock: nextAvailable ? (item.stock > 0 ? item.stock : 10) : 0,
+        }
+      }),
     )
+  }
+
+  const handleRestockDelta = (id, delta) => {
+    updateAndPersistMenu((prev) =>
+      prev.map((item) => {
+        if (item.id !== id) return item
+        const nextStock = Math.max(0, (item.stock || 0) + delta)
+        return {
+          ...item,
+          stock: nextStock,
+          available: nextStock > 0,
+        }
+      }),
+    )
+  }
+
+  const handleRestockExact = (id) => {
+    const raw = restockInputs[id]
+    if (raw === undefined || raw.trim() === '') return
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed) || parsed < 0) return
+    const nextStock = Math.round(parsed)
+    updateAndPersistMenu((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              stock: nextStock,
+              available: nextStock > 0,
+            }
+          : item,
+      ),
+    )
+    setRestockInputs((prev) => ({ ...prev, [id]: '' }))
   }
 
   const handleDeleteItem = (id) => {
@@ -163,16 +232,6 @@ export default function ManagerPortalPage() {
       saveBookings(next)
       return next
     })
-
-    if (booking.status !== 'Completed' && booking.slotId) {
-      const slots = loadTableSlots()
-      const updatedSlots = slots.map((slot) =>
-        slot.id === booking.slotId && slot.availableTables < slot.totalTables
-          ? { ...slot, availableTables: slot.availableTables + 1 }
-          : slot,
-      )
-      saveTableSlots(updatedSlots)
-    }
   }
 
   const handleLogout = async () => {
@@ -185,7 +244,7 @@ export default function ManagerPortalPage() {
     }
   }
 
-  const availableCount = menuItems.filter((item) => item.available).length
+  const availableCount = menuItems.filter((item) => item.available && item.stock > 0).length
   const activeOrdersCount = orders.filter((order) => order.status !== 'Completed').length
   const activeBookingsCount = bookings.filter((b) => b.status !== 'Completed').length
 
@@ -277,6 +336,85 @@ export default function ManagerPortalPage() {
           </div>
         </div>
 
+        {isManager && (
+          <section
+            aria-labelledby="table-capacity-heading"
+            className="bg-white rounded-2xl border-t-4 border-emerald-500 shadow-lg shadow-orange-100 p-5 sm:p-6 animate-fade-in-up"
+            style={{ animationDelay: '60ms' }}
+          >
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-100">
+                  <CalendarClock className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h2 id="table-capacity-heading" className="text-xl font-bold text-slate-900">
+                      Available Tables Left
+                    </h2>
+                    <span
+                      className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold border ${
+                        availableTables > 0
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                          : 'bg-rose-100 text-rose-700 border-rose-200'
+                      }`}
+                    >
+                      {availableTables > 0
+                        ? `${availableTables} tables open`
+                        : 'All Tables Full / Sold Out'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-600 mt-0.5">
+                    Manually adjust remaining dining hall tables (auto-decrements on student bookings)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50/50 p-1.5">
+                  <button
+                    type="button"
+                    aria-label="Decrease available tables"
+                    onClick={() => updateAndPersistTables(availableTables - 1)}
+                    disabled={availableTables <= 0}
+                    className="h-9 w-9 rounded-lg bg-white border border-orange-200 flex items-center justify-center text-slate-700 hover:bg-orange-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <span className="min-w-12 text-center text-lg font-extrabold text-slate-900">
+                    {availableTables}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase available tables"
+                    onClick={() => updateAndPersistTables(availableTables + 1)}
+                    className="h-9 w-9 rounded-lg bg-white border border-orange-200 flex items-center justify-center text-slate-700 hover:bg-orange-100 cursor-pointer transition"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleTableFormSubmit} className="inline-flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="0"
+                    aria-label="Set available tables count"
+                    value={tableInput}
+                    onChange={(e) => setTableInput(e.target.value)}
+                    className="w-24 rounded-xl border border-orange-200 bg-orange-50/20 px-3 py-2 text-sm font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-orange-200 transition-all cursor-pointer"
+                  >
+                    Update Tables
+                  </button>
+                </form>
+              </div>
+            </div>
+          </section>
+        )}
+
         <section
           aria-labelledby="add-item-heading"
           className="bg-white rounded-2xl border-t-4 border-orange-500 shadow-lg shadow-orange-100 p-5 sm:p-6 space-y-5 animate-fade-in-up"
@@ -303,7 +441,7 @@ export default function ManagerPortalPage() {
           )}
 
           <form onSubmit={handleAddItem} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
               <div className="lg:col-span-2">
                 <label htmlFor="mgr-name" className="block text-xs font-semibold text-slate-700 mb-1">
                   Item Name
@@ -343,6 +481,20 @@ export default function ManagerPortalPage() {
                   min="1"
                   value={prepTime}
                   onChange={(e) => setPrepTime(e.target.value)}
+                  className="w-full rounded-xl border border-orange-200 bg-orange-50/20 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="mgr-stock" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Initial Stock
+                </label>
+                <input
+                  id="mgr-stock"
+                  type="number"
+                  min="0"
+                  value={initialStock}
+                  onChange={(e) => setInitialStock(e.target.value)}
                   className="w-full rounded-xl border border-orange-200 bg-orange-50/20 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500"
                 />
               </div>
@@ -459,14 +611,15 @@ export default function ManagerPortalPage() {
                 CATEGORY_BADGE_STYLES[item.category] ||
                 'bg-amber-100 text-amber-800 border-amber-200'
 
+              const isAvailable = item.available && item.stock > 0
               return (
                 <div
                   key={item.id}
                   style={{ animationDelay: `${Math.min(index, 9) * 60}ms` }}
                   className={`group rounded-2xl border-t-4 flex flex-col justify-between shadow-lg shadow-orange-100 transition-all animate-fade-in-up ${
-                    item.available
+                    isAvailable
                       ? 'bg-white border-orange-500 hover:-translate-y-1'
-                      : 'bg-rose-50/40 border-rose-300 opacity-80'
+                      : 'bg-rose-50/40 border-rose-300 opacity-85'
                   }`}
                 >
                   <div>
@@ -480,12 +633,12 @@ export default function ManagerPortalPage() {
                       />
                       <span
                         className={`absolute top-3 right-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border shadow-sm ${
-                          item.available
+                          isAvailable
                             ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
                             : 'bg-rose-100 text-rose-700 border-rose-200'
                         }`}
                       >
-                        {item.available ? 'Available' : 'Sold Out'}
+                        {isAvailable ? 'Available' : 'Sold Out'}
                       </span>
                     </div>
 
@@ -512,9 +665,25 @@ export default function ManagerPortalPage() {
                         </span>
                       </div>
 
-                      <h3 className="mt-2.5 text-base font-bold text-slate-900 truncate">
-                        {item.name}
-                      </h3>
+                      <div className="flex items-center justify-between gap-2 mt-2.5">
+                        <h3 className="text-base font-bold text-slate-900 truncate">
+                          {item.name}
+                        </h3>
+                        {isManager && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border shrink-0 ${
+                              item.stock > 5
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : item.stock > 0
+                                  ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                  : 'bg-rose-100 text-rose-700 border-rose-200'
+                            }`}
+                          >
+                            <Package className="h-3 w-3" />
+                            {item.stock} left
+                          </span>
+                        )}
+                      </div>
 
                       <div className="mt-2 flex items-center justify-between text-sm">
                         {editingId === item.id ? (
@@ -568,17 +737,67 @@ export default function ManagerPortalPage() {
                     </div>
                   </div>
 
+                  {isManager && (
+                    <div className="px-4 pt-3 mt-3 border-t border-orange-100 space-y-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-semibold text-slate-600">
+                          Stock: <span className="font-bold text-slate-900">{item.stock} left</span>
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleRestockDelta(item.id, 5)}
+                            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition cursor-pointer"
+                          >
+                            +5
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRestockDelta(item.id, 10)}
+                            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition cursor-pointer"
+                          >
+                            +10
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="Set qty"
+                          aria-label={`Set stock for ${item.name}`}
+                          value={restockInputs[item.id] ?? ''}
+                          onChange={(e) =>
+                            setRestockInputs((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-lg border border-orange-200 bg-orange-50/20 px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/25 focus:border-orange-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRestockExact(item.id)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white shadow-xs transition cursor-pointer shrink-0"
+                        >
+                          Restock
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="p-4 pt-3 mt-3 border-t border-orange-100 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => handleToggleAvailability(item.id)}
                       className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
-                        item.available
+                        isAvailable
                           ? 'bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200'
                           : 'bg-rose-100 text-rose-700 border-rose-200 hover:bg-rose-200'
                       }`}
                     >
-                      {item.available ? 'Available' : 'Sold Out'}
+                      {isAvailable ? 'Available' : 'Sold Out'}
                     </button>
 
                     <button
