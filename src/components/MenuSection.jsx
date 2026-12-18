@@ -38,6 +38,7 @@ function buildOrderRecord(cartEntries, totalPrice, maxPrepTime) {
     totalPrice,
     estimatedPrep: maxPrepTime,
     placedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    orderDate: new Date().toLocaleDateString(),
     status: 'Preparing',
   }
 }

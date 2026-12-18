@@ -3,12 +3,14 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase'
 import { getFoodImage, inferIsVeg } from './foodDisplay'
@@ -53,6 +55,33 @@ function extractTimestampMs(record) {
   if (typeof record?.createdAt?.seconds === 'number') return record.createdAt.seconds * 1000
   const idMatch = typeof record?.id === 'string' && record.id.match(/(\d{10,})/)
   return idMatch ? Number(idMatch[1]) : 0
+}
+
+export function getTodayDateString() {
+  return new Date().toLocaleDateString()
+}
+
+export function getOrderDateString(order) {
+  if (typeof order?.orderDate === 'string' && order.orderDate.trim()) {
+    return order.orderDate.trim()
+  }
+  if (typeof order?.createdAt?.toDate === 'function') {
+    return order.createdAt.toDate().toLocaleDateString()
+  }
+  if (typeof order?.createdAt?.toMillis === 'function') {
+    return new Date(order.createdAt.toMillis()).toLocaleDateString()
+  }
+  if (typeof order?.createdAt?.seconds === 'number') {
+    return new Date(order.createdAt.seconds * 1000).toLocaleDateString()
+  }
+  if (typeof order?.createdAtMs === 'number' && order.createdAtMs > 0) {
+    return new Date(order.createdAtMs).toLocaleDateString()
+  }
+  return ''
+}
+
+export function isOrderFromToday(order, todayDate = getTodayDateString()) {
+  return getOrderDateString(order) === todayDate
 }
 
 function sortMenuItems(items) {
@@ -122,6 +151,7 @@ export function normalizeOrderRecord(raw) {
     totalPrice,
     estimatedPrep: Number(raw.estimatedPrep) || 10,
     placedAt: raw.placedAt || '',
+    orderDate: getOrderDateString(raw) || undefined,
     items,
     studentName: raw.studentName || 'Student',
     studentEmail: raw.studentEmail || 'student',
@@ -372,9 +402,11 @@ export async function updateAvailableTablesWithSync(nextCount) {
 export async function createOrderWithSync(orderInput) {
   const nowMs = Date.now()
   const tempId = orderInput?.id || `ord-${nowMs}`
+  const orderDate = orderInput?.orderDate || getTodayDateString()
   const normalized = normalizeOrderRecord({
     ...orderInput,
     id: tempId,
+    orderDate,
     status: 'Preparing',
     createdAtMs: nowMs,
   })
@@ -382,13 +414,14 @@ export async function createOrderWithSync(orderInput) {
   const currentLocal = loadOrders()
   saveOrders([normalized, ...currentLocal.filter((o) => o.id !== normalized.id)])
 
-  const { id: _tempId, createdAt: _ignoredCreatedAt, ...rest } = normalized
+  const { id: _tempId, createdAt: _ignoredCreatedAt, synced: _ignoredSynced, ...rest } = normalized
   const firestorePayload = stripUndefined({
     ...rest,
     tokenNumber: normalized.tokenNumber,
     itemName: normalized.itemName,
     quantity: normalized.quantity,
     price: normalized.price,
+    orderDate,
     studentEmail: normalized.studentEmail || 'student',
     studentUid: normalized.studentUid || '',
     status: 'Preparing',
@@ -397,7 +430,7 @@ export async function createOrderWithSync(orderInput) {
 
   try {
     const docRef = await addDoc(collection(db, 'orders'), firestorePayload)
-    const syncedOrder = { ...normalized, id: docRef.id }
+    const syncedOrder = { ...normalized, id: docRef.id, synced: true }
     const latestLocal = loadOrders().map((order) =>
       order.id === tempId ? syncedOrder : order,
     )
@@ -425,6 +458,76 @@ export async function updateOrderStatusWithSync(orderId, nextStatus) {
   }
 
   return updatedLocal
+}
+
+export async function deleteOrderWithSync(orderId, tokenNumber) {
+  const updatedLocal = loadOrders().filter(
+    (order) =>
+      order.id !== orderId &&
+      (!tokenNumber || (order.tokenNumber || order.token) !== tokenNumber),
+  )
+  saveOrders(updatedLocal)
+
+  try {
+    await deleteDoc(doc(db, 'orders', orderId))
+  } catch (error) {
+    reportFirestoreWriteError(error)
+  }
+
+  return updatedLocal
+}
+
+export async function clearAllOrdersWithSync() {
+  saveOrders([])
+
+  try {
+    const snapshot = await getDocs(collection(db, 'orders'))
+    const docs = snapshot.docs
+    for (let i = 0; i < docs.length; i += 500) {
+      const batch = writeBatch(db)
+      docs.slice(i, i + 500).forEach((orderSnap) => {
+        batch.delete(doc(db, 'orders', orderSnap.id))
+      })
+      await batch.commit()
+    }
+  } catch (error) {
+    reportFirestoreWriteError(error)
+  }
+
+  return []
+}
+
+export async function cleanupPreviousDayOrders() {
+  const todayDate = getTodayDateString()
+  const localOrders = loadOrders()
+  const todayLocalOrders = localOrders.filter((order) => isOrderFromToday(order, todayDate))
+  if (todayLocalOrders.length !== localOrders.length) {
+    saveOrders(todayLocalOrders)
+  }
+
+  try {
+    const snapshot = await getDocs(collection(db, 'orders'))
+    const staleDeletes = []
+    snapshot.docs.forEach((orderSnap) => {
+      const orderData = { ...orderSnap.data(), id: orderSnap.id }
+      if (
+        orderSnap.metadata?.hasPendingWrites &&
+        !orderData.orderDate &&
+        !orderData.createdAt &&
+        !orderData.createdAtMs
+      ) {
+        return
+      }
+      if (getOrderDateString(orderData) !== todayDate) {
+        staleDeletes.push(deleteDoc(doc(db, 'orders', orderSnap.id)))
+      }
+    })
+    if (staleDeletes.length > 0) {
+      await Promise.all(staleDeletes)
+    }
+  } catch (error) {
+    console.warn('Automatic end-of-day Firestore cleanup skipped:', error?.message || error)
+  }
 }
 
 export async function createBookingWithSync(bookingInput) {
@@ -501,10 +604,19 @@ export function subscribeAllOrders(onOrdersChange) {
       const firestoreDocs = snapshot.docs.map((snap) => ({
         ...snap.data(),
         id: snap.id,
+        synced: true,
       }))
+      const remoteKeys = new Set(
+        firestoreDocs.map((docData) => docData.tokenNumber || docData.token || docData.id),
+      )
+      const localOrders = loadOrders().filter((order) => {
+        if (!order.synced) return true
+        const key = order.tokenNumber || order.token || order.id
+        return remoteKeys.has(key)
+      })
       const merged = mergeSyncedRecords(
         firestoreDocs,
-        loadOrders(),
+        localOrders,
         normalizeOrderRecord,
         (order) => order.tokenNumber || order.id,
       )

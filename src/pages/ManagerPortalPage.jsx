@@ -8,6 +8,7 @@ import {
   ChefHat,
   Eye,
   Image as ImageIcon,
+  IndianRupee,
   Loader2,
   LogOut,
   Minus,
@@ -15,6 +16,7 @@ import {
   Pencil,
   Plus,
   PlusCircle,
+  Receipt,
   ShoppingBag,
   Ticket,
   Trash2,
@@ -34,7 +36,12 @@ import {
 } from '../utils/foodDisplay'
 import {
   addMenuItemWithSync,
+  cleanupPreviousDayOrders,
+  clearAllOrdersWithSync,
   deleteMenuItemWithSync,
+  deleteOrderWithSync,
+  getTodayDateString,
+  isOrderFromToday,
   mergeSyncedRecords,
   normalizeOrderRecord,
   subscribeAllBookings,
@@ -68,10 +75,13 @@ export default function ManagerPortalPage() {
   const [availableTables, setAvailableTables] = useState(() => loadAvailableTables())
   const [tableInput, setTableInput] = useState(() => String(loadAvailableTables()))
   const [orders, setOrders] = useState(() =>
-    mergeSyncedRecords([], loadOrders(), normalizeOrderRecord),
+    mergeSyncedRecords([], loadOrders(), normalizeOrderRecord).filter((order) =>
+      isOrderFromToday(order),
+    ),
   )
   const [bookings, setBookings] = useState(() => mergeSyncedRecords([], loadBookings()))
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [isClearingOrders, setIsClearingOrders] = useState(false)
 
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
@@ -102,8 +112,10 @@ export default function ManagerPortalPage() {
       setTableInput(String(syncedTables))
     })
     const unsubscribeOrders = subscribeAllOrders((syncedOrders) => {
-      setOrders(syncedOrders)
+      const todayOrders = syncedOrders.filter((order) => isOrderFromToday(order))
+      setOrders(todayOrders)
     })
+    void cleanupPreviousDayOrders()
     const unsubscribeBookings = subscribeAllBookings((syncedBookings) => {
       setBookings(syncedBookings)
     })
@@ -319,6 +331,25 @@ export default function ManagerPortalPage() {
     await updateOrderStatusWithSync(orderId, nextStatus)
   }
 
+  const handleDeleteOrder = async (order) => {
+    setOrders((prev) => prev.filter((entry) => entry.id !== order.id))
+    await deleteOrderWithSync(order.id, order.tokenNumber || order.token)
+  }
+
+  const handleEndDayClearOrders = async () => {
+    if (!window.confirm('End the day and delete all current orders?')) {
+      return
+    }
+
+    setIsClearingOrders(true)
+    try {
+      await clearAllOrdersWithSync()
+      setOrders([])
+    } finally {
+      setIsClearingOrders(false)
+    }
+  }
+
   const handleCompleteBooking = async (booking) => {
     setBookings((prev) =>
       prev.map((b) => (b.id === booking.id ? { ...b, status: 'Completed' } : b)),
@@ -339,6 +370,17 @@ export default function ManagerPortalPage() {
   const availableCount = menuItems.filter((item) => item.available && item.stock > 0).length
   const activeOrdersCount = orders.filter((order) => order.status !== 'Completed').length
   const activeBookingsCount = bookings.filter((b) => b.status !== 'Completed').length
+
+  const todayDate = getTodayDateString()
+  const totalOrdersToday = orders.length
+  const totalRevenueCollected = orders.reduce((sum, order) => {
+    const orderAmount =
+      typeof order.totalPrice === 'number' && Number.isFinite(order.totalPrice)
+        ? order.totalPrice
+        : (Number(order.price) || 0) * (Number(order.quantity) || 1)
+    return sum + orderAmount
+  }, 0)
+  const formattedTotalRevenue = `₹${totalRevenueCollected.toLocaleString('en-IN')}`
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50">
@@ -388,6 +430,76 @@ export default function ManagerPortalPage() {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <section
+          aria-label="Daily Order Analytics"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-fade-in-up"
+        >
+          <div className="lg:col-span-4 rounded-2xl bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white p-5 shadow-xl shadow-orange-200/70 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-100">
+                Total Orders Today
+              </p>
+              <p className="text-3xl sm:text-4xl font-extrabold mt-1 leading-none">
+                {totalOrdersToday}
+              </p>
+              <p className="text-xs text-amber-100 mt-2 font-medium">
+                Active date: {todayDate}
+              </p>
+            </div>
+            <span className="h-14 w-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shrink-0">
+              <Receipt className="h-7 w-7 text-white" />
+            </span>
+          </div>
+
+          <div className="lg:col-span-4 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-600 text-white p-5 shadow-xl shadow-emerald-200/70 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-100">
+                Total Revenue Collected
+              </p>
+              <p className="text-3xl sm:text-4xl font-extrabold mt-1 leading-none">
+                {formattedTotalRevenue}
+              </p>
+              <p className="text-xs text-emerald-100 mt-2 font-medium">
+                Total canteen sales today
+              </p>
+            </div>
+            <span className="h-14 w-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shrink-0">
+              <IndianRupee className="h-7 w-7 text-white" />
+            </span>
+          </div>
+
+          {isManager && (
+            <div className="lg:col-span-4 rounded-2xl bg-white border-2 border-rose-200 p-5 shadow-lg shadow-rose-100/70 flex flex-col justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
+                  End-of-Day Reset
+                </p>
+                <p className="text-xs text-slate-600 mt-1">
+                  Clear today&apos;s completed and pending orders to reset daily counters to 0.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleEndDayClearOrders}
+                disabled={isClearingOrders}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 disabled:opacity-60 disabled:cursor-not-allowed px-4 py-3 text-sm font-bold text-white shadow-md shadow-rose-200 transition-all cursor-pointer"
+              >
+                {isClearingOrders ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Clearing All Orders...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="h-4 w-4" />
+                    End Day &amp; Clear All Orders
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+        </section>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in-up">
           <div className="bg-white rounded-2xl border-t-4 border-emerald-500 shadow-lg shadow-orange-100 p-4 flex items-center justify-between">
             <div>
@@ -1054,30 +1166,46 @@ export default function ManagerPortalPage() {
                         </li>
                       </ul>
 
-                      {order.status !== 'Completed' && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <div className="flex flex-wrap gap-2">
-                          {order.status !== 'Ready for Pickup' && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleUpdateOrderStatus(order.id, 'Ready for Pickup')
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Mark Ready
-                            </button>
+                          {order.status !== 'Completed' && (
+                            <>
+                              {order.status !== 'Ready for Pickup' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleUpdateOrderStatus(order.id, 'Ready for Pickup')
+                                  }
+                                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  Mark Ready
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateOrderStatus(order.id, 'Completed')}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                Completed
+                              </button>
+                            </>
                           )}
+                        </div>
+
+                        {isManager && (
                           <button
                             type="button"
-                            onClick={() => handleUpdateOrderStatus(order.id, 'Completed')}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition cursor-pointer"
+                            onClick={() => handleDeleteOrder(order)}
+                            aria-label={`Delete order ${tokenLabel}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition cursor-pointer"
                           >
-                            <Check className="h-3.5 w-3.5" />
-                            Completed
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
                           </button>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   )
                 })}
